@@ -6,6 +6,7 @@
  * and reads what comes back. Reading only ever keeps or trims the model's
  * own words. A piece it cannot read is reported as failed, never filled in.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { sheetShape } from "./sheet-shapes.mjs";
 import { WHOLE, blockText, keptBlock, sourceLine } from "./studio-text.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest, parseVideoRequest } from "./picture-source.mjs";

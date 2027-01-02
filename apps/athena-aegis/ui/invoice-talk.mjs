@@ -5,6 +5,7 @@
  * model, no DOM. A name counts only when an invoice is made out to it, and "it",
  * "he" or a bare "add 8% tax" only right after she spoke of an invoice.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { DAYS, LIMITS, dueDay, isOpen, lineWritten } from "./invoice-store.mjs";
 import { dayText } from "./invoice-layout.mjs";
 import { hasPrice, moneyText, priceText, numberText, sumsOf, centsOf } from "./invoice-sums.mjs";

@@ -9,7 +9,7 @@
  * the calendar know already, and they still decide and say back what they took.
  * The chat keeps the owner's own words. Fixed rules, English, `now` is given.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { nextDate } from "./named-days.mjs";
 import { dayStart, hasDay, leftover, readWhen } from "./calendar-source.mjs";
 

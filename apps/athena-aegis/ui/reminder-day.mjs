@@ -7,6 +7,7 @@
  * the reminder rang all the same. Pure logic, no DOM and no model; `now` is
  * always given.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { spanIn } from "./calendar-talk.mjs";
 import { clockWords, dayName, dayStart, plainTitle, timeWords, within } from "./calendar-source.mjs";
 import { dueLabel, isKind } from "./athena-reminders.mjs";

@@ -5,6 +5,7 @@
  * fraction, and each answer is put back into the equation before it is shown.
  * Whatever can't be read in full goes on to Athena. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { inFigures } from "./sum-words.mjs";
 
 // ---- Exact fractions -------------------------------------------------------------

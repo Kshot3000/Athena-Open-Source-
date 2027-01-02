@@ -10,7 +10,7 @@
  * function takes `now`.
  */
 import { clockWords, dayName, dayStart, eventWords, findEvents, hasDay, leftover, plainTitle, readSpan, readWhen, sameDay, timeWords, within } from "./calendar-source.mjs";
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { CLOCK_WORDS, parseClock } from "./reminder-times.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;

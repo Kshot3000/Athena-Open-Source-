@@ -16,7 +16,7 @@
  * - What notes can't do (folders, pins, locks) she says, with what works.
  */
 import { MEMORY_LIMITS, looksSecret, recallTerms } from "./athena-memory.mjs";
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { inWords } from "./list-words.mjs";
 import { newWords, notesWith, replaceNote } from "./note-find.mjs";
 import { isFirstName } from "./proper.mjs";

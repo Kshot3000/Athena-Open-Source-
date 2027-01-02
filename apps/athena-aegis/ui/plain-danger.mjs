@@ -11,6 +11,7 @@
  * northwestern.edu, "What to do in an alcohol emergency". Stroke signs: the
  * same as in care-home.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

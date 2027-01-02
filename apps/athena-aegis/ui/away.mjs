@@ -3,6 +3,7 @@
  * those days in it. The app knows the calendar; the ready-made one left every
  * day as a blank. "Back on the 18th actually" puts the day right afterwards.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayOf } from "./date-sums.mjs";
 
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?", WEEKDAY = "(?:(?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)", NUMBER = "\\d{1,2}(?:st|nd|rd|th)?";

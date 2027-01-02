@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
 // ATHENA-PROACTIVE-1: reminders the owner sets — pure logic, no DOM, no

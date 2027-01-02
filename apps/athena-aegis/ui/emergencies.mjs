@@ -14,6 +14,7 @@
  * pregnant), AVMA and Red Cross (pets), ASPCA (lost pet), Otis (elevator),
  * nhs.uk and cdc.gov (a hit on the head, also in older people).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

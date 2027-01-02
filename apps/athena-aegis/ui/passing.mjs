@@ -1,4 +1,5 @@
 /** SPOKEN-2, THANKS-1: what is only said in passing: "never mind", "uh huh", "thanks", "good idea". Read with quick-answers.mjs, after the home screen. */
+import { RegExp } from "./kept-pattern.mjs";
 const BEFORE = "(?:(?:oh|ok|okay|no|um+|uh+|ah|well|actually|sorry|wait|hey|athena|just|you know what|alright|all right|yeah|please)[,.! ]+)*", AFTER = "(?:[,.! ]+(?:athena|please|then|for now|now|thanks|thank you|sorry|ok|okay))*[.!? ]*";
 const ASIDES = [
   [/never ?mind(?: (?:that|it|about (?:that|it)))?|nvm|forget (?:it|that|about it|about that|i (?:said|asked)(?: anything| that)?)|(?:it's |it is |that's )?not (?:that )?important|scratch that|don't worry about it/, "All right. I'm here if you want to come back to it."],

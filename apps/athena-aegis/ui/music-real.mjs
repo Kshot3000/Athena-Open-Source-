@@ -13,6 +13,7 @@
  * or a plain sentence for the older readers, or null. She says what she
  * cannot do; nothing here pretends.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { PIECES, pieceById } from "./music-pieces.mjs";
 import { findSongs } from "./music-songs.mjs";
 

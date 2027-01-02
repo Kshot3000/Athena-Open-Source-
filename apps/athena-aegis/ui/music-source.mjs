@@ -5,7 +5,7 @@
  * copied, saved or sent. Athena has pieces of her own too (MUSIC-2,
  * music-pieces.mjs).
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { PIECES, notesOf, pieceById } from "./music-pieces.mjs";
 import { ENDLESS } from "./music-sounds.mjs";
 import { opensOutside } from "./music-talk.mjs";

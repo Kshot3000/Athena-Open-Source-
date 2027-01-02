@@ -5,6 +5,7 @@
  * owner's own sentences, newest first; what was given or paid back since is
  * settled. Nothing is stored here, and what it can't pin down goes to her model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { stems } from "./list-words.mjs";
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();

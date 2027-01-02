@@ -16,7 +16,7 @@
  * Fixed rules, English, nothing stored.
  * @returns {{ answer: string } | { ask: string } | null} `ask` is the same question in words the readers know
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { nice, scaleRecipe } from "./recipe-scale.mjs";
 import { stems } from "./list-words.mjs";
 

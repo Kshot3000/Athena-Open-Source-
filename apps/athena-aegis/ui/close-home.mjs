@@ -10,6 +10,7 @@
  * healthychildren.org (Bedtime Trouble). A day after a bad night: sleepfoundation.org, wexnermedical.osu.edu.
  * Spanish: the hours of the US Foreign Service Institute, as lingobright.com lists them.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

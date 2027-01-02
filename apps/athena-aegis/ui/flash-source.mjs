@@ -2,6 +2,7 @@
  * FLASH-CARDS-1: which sentences ask for flash cards, what her model is asked
  * to write, and how cards are read from her answer or from a pasted list.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { byHeart, readyFor } from "./flash-ready.mjs";
 import { LIMITS } from "./flash-store.mjs";
 

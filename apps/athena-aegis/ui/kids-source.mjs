@@ -3,6 +3,7 @@
  * subject ("teach me about volcanoes") belongs to Lessons; this takes the first
  * things a child learns: letters, numbers, shapes, colors, writing and drawing.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { DRAWINGS } from "./kids-drawings.mjs";
 import { SHAPES, cleanName } from "./kids-strokes.mjs";
 

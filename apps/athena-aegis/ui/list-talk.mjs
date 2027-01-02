@@ -5,6 +5,7 @@
  * change. Without a list in the last answer only what is surely about a list
  * counts; the other words stay talk, and her model answers them.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { flat, noAmount, sameThing, splitItems, stems } from "./list-words.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 import { withoutPeriod } from "./track-words.mjs";

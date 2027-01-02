@@ -3,6 +3,7 @@
  * stands in it, what each step needs and how long it takes, and what somebody
  * with flour on their hands says to get on.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 import { capital, flat, noAmount, stems } from "./list-words.mjs";
 import { SPAN, spanMs } from "./reminder-times.mjs";

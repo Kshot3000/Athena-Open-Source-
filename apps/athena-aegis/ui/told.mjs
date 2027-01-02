@@ -6,7 +6,7 @@
 // them itself: newest first, in the owner's words, with the day they were
 // said. Pure logic, no DOM, and nothing is stored here. Anything it can't pin
 // down returns null and goes to her model.
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { selfNamed } from "./proper.mjs";
 import { wellSpelled } from "./typing.mjs";
 import { identityName, planRemember } from "./athena-memory.mjs";

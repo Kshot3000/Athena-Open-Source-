@@ -11,6 +11,7 @@
  * Escrow: consumerfinance.gov. Gift cards: consumer.ftc.gov. Laundry: armandhammer.com. Cats: cats.org.uk. School:
  * understood.org (When Your Child Is Facing Disciplinary Action).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 import { loanSum } from "./loan-sums.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/%/g, " percent").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();

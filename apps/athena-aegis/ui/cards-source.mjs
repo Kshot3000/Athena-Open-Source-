@@ -4,6 +4,7 @@
  * card" are answered in the chat with the words alone. What they tell about the
  * person ("who loves gardening") goes into the words or the picture of the card.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { POLITE, WHO } from "./card-words.mjs";
 import { kindOfDay } from "./cards-words.mjs";
 import { isFirstName } from "./proper.mjs";

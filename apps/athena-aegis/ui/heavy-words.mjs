@@ -12,6 +12,7 @@
  * stranger online: ncmec.org, "Online Enticement". Elder abuse: ncea.acl.gov. Falls: odphp.health.gov, "Lower Your Risk of
  * Falling". Drinks: hse.ie, "Spiking".
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { crisisAnswer } from "./crises.mjs";
 import { mishapAnswer } from "./mishaps.mjs";

@@ -15,6 +15,7 @@
  * electric car battery warranties (8 years or 100,000 miles). nhs.uk, "Couch to 5K" (three runs a week, one minute running and one and a
  * half walking, nine weeks) and "Shin splints" (stop, ice in a towel, back gradually on soft ground). Chicken: 165 degrees, as in food-safety answers elsewhere in the app.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { paintPlan } from "./close-quarters.mjs";
 import { visitNewborn } from "./day-by-day.mjs";
 import { numbersFor } from "./care.mjs";

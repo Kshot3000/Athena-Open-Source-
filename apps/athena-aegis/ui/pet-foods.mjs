@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * PET-FOODS-1: "can dogs eat grapes". The small model said "only if they are
  * washed and cooked", and grapes can stop a dog's kidneys. The answers here are

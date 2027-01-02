@@ -5,6 +5,7 @@
  * finish time and speed. As with the other sums, a message with a word that has
  * no place goes on to Athena. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { cashIn, cents } from "./money-read.mjs";
 import { inFigures } from "./sum-words.mjs";
 

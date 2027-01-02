@@ -6,7 +6,7 @@
  * answer is null and the words go on to the next reader. "Is it clear?" is
  * not about the sky until a day or a place says so.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { OUTING, degreesSaid, weatherAround, weatherOn, weatherPlain } from "./weather-real.mjs";
 
 export const WEEKDAYS = Object.freeze(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);

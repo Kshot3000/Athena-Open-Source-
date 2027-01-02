@@ -5,6 +5,7 @@
 // src-tauri/src/pc_files.rs and pc_open.rs plan and run everything, and each
 // move or open waits for the owner on a card listing exactly what will happen.
 
+import { RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { nextDate } from "./named-days.mjs";

@@ -2,6 +2,7 @@
 // hurts, the small model answered "tell me about your day". These first
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
+import { RegExp } from "./kept-pattern.mjs";
 import { inOne, together } from "./in-parts.mjs";
 import { plainCry } from "./care-plain.mjs";
 import { careAbroad } from "./care-abroad.mjs";

@@ -8,6 +8,7 @@
  * It is said again as a whole question, and only one the app really answers
  * (`answers`) takes its place. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName, properName } from "./proper.mjs";
 import { startsOver } from "./page-next.mjs";
 import { parseChance } from "./chance.mjs";

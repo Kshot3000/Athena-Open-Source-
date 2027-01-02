@@ -43,6 +43,7 @@
  * tests/test_app_registry_snapshot.py).
  */
 
+import { RegExp } from "./kept-pattern.mjs";
 export const MODEL_STATUSES = Object.freeze(["bundled", "verified", "compatible"]);
 
 /** Registry tier this platform's app serves. */

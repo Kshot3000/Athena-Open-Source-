@@ -3,6 +3,7 @@
  * "How many push-ups should I do" is a question for her model, and "I did 20
  * push-ups" is no wish at all.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { moveById } from "./reps-count.mjs";
 
 export const MOST = 500;

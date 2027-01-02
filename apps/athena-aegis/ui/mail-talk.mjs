@@ -6,6 +6,7 @@
  * about something else, so the app takes it only with an email linked.
  * `just` is what her last answer showed: "read the second one", "tell him yes".
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { ADDRESS, LIMITS, flat, headLine, isAddress, peopleNamed } from "./mail-source.mjs";
 
 const LEAD = /^(?:(?:hey|hi|ok|okay|and|now|then|so)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:help me (?:to )?(?=write|draft|compose|reply|respond|answer))?(?:(?:i (?:want|need)|i'd like)(?: you)? to\s+)?/i;

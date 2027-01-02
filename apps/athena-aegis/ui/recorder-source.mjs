@@ -3,6 +3,7 @@
  * never cut for real: `cuts` are the parts that are passed over, in seconds, so
  * they can be brought back. No DOM, no microphone.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const RECORDINGS_KEY = "athena.recordings.v1";
 export const LIMITS = Object.freeze({ recordings: 200, name: 80, first: 90, minutes: 60, cuts: 500, file: 40 * 1024 * 1024 });
 /** Heights kept for each second of sound. */

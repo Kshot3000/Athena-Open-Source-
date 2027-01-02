@@ -16,6 +16,7 @@
  * Lockdown: the "I Love U Guys" Foundation. Flood: ready.gov. Miscarriage:
  * gov.scot and nhs.uk.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

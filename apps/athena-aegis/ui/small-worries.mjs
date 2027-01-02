@@ -15,6 +15,7 @@
  * Association. Dogs in the cold: PetMD. Filter: This Old House. Toilet: The Home
  * Depot. Washer: Whirlpool. Eggs: medlineplus.gov. Taxes: taxact.com.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?!: -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "").replace(/\bface ?book\b|\bfb\b/g, "facebook").replace(/\bw ?-?2s?\b/g, "w2").replace(/\bbed ?bugs?\b/g, "bed bugs").replace(/\bsnow ?shovel(?:l?ing)?\b/g, "shovel snow");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
 const dots = (...list) => list.map(each => `- ${each}`).join("\n");

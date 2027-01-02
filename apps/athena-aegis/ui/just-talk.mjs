@@ -13,6 +13,7 @@
  * being right. Only the starting level is touched: a level the owner picked in
  * Settings always holds.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { helpKind } from "./everyday-help.mjs";
 import { firstHelp } from "./first-help.mjs";
 

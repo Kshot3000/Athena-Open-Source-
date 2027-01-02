@@ -3,6 +3,7 @@
  * installs one because of a sentence: it opens the page, and the owner presses.
  * The ids are those of programs.rs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const PROGRAMS = Object.freeze([
   { id: "krita", name: "Krita", does: "Paint and draw, with brushes that feel real", icon: "draw", page: "https://krita.org/", license: "GPL-3.0" },
   { id: "gimp", name: "GIMP", does: "Change photos and pictures in layers, like Photoshop", icon: "photos", page: "https://www.gimp.org/", license: "GPL-3.0" },

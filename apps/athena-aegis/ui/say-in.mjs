@@ -9,7 +9,7 @@
  * question. What stands behind the colon is only to be translated, whatever
  * it says: "remind me to call the dentist" there is no reminder.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { MEANINGS, PHRASES } from "./lesson-phrases.mjs";
 import { FOR_A_MAN, GOOD_TO_KNOW, IN_OUR_LETTERS, MORE, MORE_MEANINGS } from "./say-in-words.mjs";
 import { LONE, goesOn, manyWays, tongueTalk as talkOf } from "./tongue-real.mjs";

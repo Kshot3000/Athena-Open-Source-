@@ -3,6 +3,7 @@
  * that it runs, and no timer did. She asks how long, and "10 minutes" or a
  * bare "10" is the answer.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { lengthOf } from "./timer-words.mjs";
 import { completeRepeat } from "./routines.mjs";

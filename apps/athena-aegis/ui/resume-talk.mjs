@@ -8,6 +8,7 @@
  * Pure logic, no DOM and no model. Only what was said goes in, worded as it was
  * said, and she says back what stands there now.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 import { startsOver } from "./page-next.mjs";
 import { points } from "./resume-layout.mjs";

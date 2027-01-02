@@ -7,6 +7,7 @@
  * Fighting children: Nemours KidsHealth, "Sibling Rivalry", read 2026-12-23. The
  * rest is plain good manners.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "").replace(/^(?:(?:ugh+|omg|help|so|and|now|hey|athena|lol|please) )+/, "").replace(/ (?:lol|lmao|ugh+|help|smh|omg)$/, "").replace(/\bxmas\b/g, "christmas");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
 const dots = (...list) => list.map(each => `- ${each}`).join("\n");

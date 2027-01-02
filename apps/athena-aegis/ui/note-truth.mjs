@@ -10,6 +10,7 @@
  *
  * Plain rules. Nothing here stores anything: the owner says "remember" or presses it.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
 import { stems } from "./list-words.mjs";
 import { isFirstName } from "./proper.mjs";

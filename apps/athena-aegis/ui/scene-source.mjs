@@ -5,6 +5,7 @@
  * owner can read and change. readScene() turns it into plain numbers for
  * Blender. Nothing in the list is ever run as code.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { SHAPES_3D, THINGS, boundsOf, buildShape, buildThing, scaled, thingNamed } from "./scene-things.mjs";
 
 export const SCENE_LIMITS = Object.freeze({ words: 3000, lines: 24, parts: 400, copies: 12, letters: 24 });

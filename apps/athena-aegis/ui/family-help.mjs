@@ -7,6 +7,7 @@
  * (sleep by age, a crying baby), Cleveland Clinic (chores by age), samhsa.gov,
  * harvardhealth.org and smh.com (a fall).
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const WHO = "(?:son|daughter|kids?|child(?:ren)?|toddler|baby|teen(?:ager)?|boys?|girls?|husband|wife|boyfriend|girlfriend|partner|mom|mum|dad|mother|father|parents?|grand(?:ma|pa|mother|father|parents?|son|daughter|kids?)|brother|sister|(?:mother|father|sister|brother|son|daughter) in law|in laws|boss|manager|coworkers?|neighbou?rs?|roommates?|landlord|friends?|ex|teacher|stepson|stepdaughter|\\d{1,2} (?:yr|year) old|\\d{1,2} ?yo)";
 const PEOPLE = new RegExp(`\\b(?:my|our|the|with (?:a|my)) (?:\\w+ ){0,3}?${WHO}\\b`);

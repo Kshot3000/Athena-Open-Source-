@@ -6,7 +6,7 @@
  * translator" were not. say-in.mjs asks here for what goes on from before.
  * Pure: no page, no sound, no model.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { ANY, COUNTRY, FOLK, KNOWN, NAMES, key, plain, spokenBy, spokenIn, tongue } from "./tongues.mjs";
 
 const AND = "(?:(?:and|ok|okay|so|but|then|now|also|hey|athena|please|well|um|uh|wait|cool|great|nice|thanks|thank you|perfect|oh),? )*", ASK = "(?:(?:can|could|would|will) you (?:please )?(?:tell me |teach me |show me )?|please |tell me |show me |teach me (?=how to say)|i (?:want|need|would like|'d like) to know )?";

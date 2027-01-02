@@ -11,6 +11,7 @@
  * nursingworld.org (How Long Does It Take to Become a Nurse). Old dogs: vcahospitals.com (Quality of Life at the End
  * of Life for Your Dog). Eating at night: health.osu.edu (late-night eating).
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 

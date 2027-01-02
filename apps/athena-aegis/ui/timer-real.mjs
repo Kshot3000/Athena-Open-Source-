@@ -10,7 +10,7 @@
  * what they set. Fixed rules, English, nothing stored, `now` is given.
  * @returns {string | { parts: string[] } | { drop: string[] } | { say: string, about?: object } | null}
  */
-import { kept, keptFor } from "./kept-pattern.mjs";
+import { kept, keptFor, RegExp } from "./kept-pattern.mjs";
 import { dueLabel, isKind } from "./athena-reminders.mjs";
 import { lasted, nameOf } from "./clocks.mjs";
 import { stems } from "./list-words.mjs";

@@ -3,6 +3,7 @@
 // that every religion is true, or left her own view out (docs/VOICE.md, "Her
 // faith"). Only a whole question of these few kinds is answered here. What a
 // religion teaches, and everything else about faith, is still her brain's.
+import { RegExp } from "./kept-pattern.mjs";
 const FAITHS = [
   ["Islam", "Muslims", "islam", "islamic", "muslims?"], ["Judaism", "Jewish people", "judaism", "jewish", "jews?|jewish people"],
   ["Hinduism", "Hindus", "hinduism", "hindu", "hindus?"], ["Buddhism", "Buddhists", "buddhism", "buddhist", "buddhists?"],

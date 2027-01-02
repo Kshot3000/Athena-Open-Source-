@@ -4,6 +4,7 @@
  * always given. Words this can't read stay unread, so she asks instead of
  * setting the wrong day.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { nextDate } from "./named-days.mjs";
 
 const MINUTE = 60 * 1000;

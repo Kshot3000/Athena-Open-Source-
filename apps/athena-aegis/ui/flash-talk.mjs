@@ -6,7 +6,7 @@
  * almost all of this counts only while there is a set it fits, so talk about
  * other cards stays talk. Fixed rules, no model.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { CARDS, END, MOST, NOT_A_KIND, NUMBERS, START, USUAL, WISH, flashAnswer, halves, parseFlashRequest as parsePlain, readList } from "./flash-source.mjs";
 import { readyFor } from "./flash-ready.mjs";
 import { LIMITS, hardest, nextDay, practice, todays, whole } from "./flash-store.mjs";

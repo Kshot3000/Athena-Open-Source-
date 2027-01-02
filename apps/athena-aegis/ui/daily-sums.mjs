@@ -6,6 +6,7 @@
  * jar. Each pattern reads the whole message, so one that says more goes on to
  * Athena. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { cashIn, cents, signOf, span } from "./money-read.mjs";
 import { SMALL_SAME, smallNext, smallSum } from "./small-sums.mjs";
 import { inFigures } from "./sum-words.mjs";

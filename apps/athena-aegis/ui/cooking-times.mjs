@@ -5,6 +5,7 @@
  * (meat and poultry roasting, safe minimum temperatures, power outage; read
  * 2026-12-23). What the charts do not hold, such as an air fryer, is hers.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").replace(/[’']/g, "").toLowerCase().replace(/½/g, " 1/2").replace(/\s+/g, " ").trim();
 const Q = ["", "¼", "½", "¾"];
 /** 3.75 hours as "3¾". */

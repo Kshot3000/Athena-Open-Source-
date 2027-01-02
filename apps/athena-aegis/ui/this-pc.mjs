@@ -4,6 +4,7 @@
  * my IP address". Her model has no tool for any of it and said it can't, so
  * the app hears these and does them. Every figure is measured when asked.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i want to|i need to|let me|how (?:do|can) i) )?(?:please )?(?:just )?";
 const TAIL = "(?:,? (?:please|now|for me|athena|thanks|thank you|a bit|a little|a little bit|right now|today))*";
 const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "i");

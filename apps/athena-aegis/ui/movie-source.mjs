@@ -2,6 +2,7 @@
  * MOVIE-1: when somebody wants a video of their own cut, joined or given a
  * sound. "Make a video of a lighthouse" is not this: she makes that one (Studio).
  */
+import { RegExp } from "./kept-pattern.mjs";
 const COURTESY = /^(?:(?:hey|hi|ok|okay),? )?(?:athena,? )?(?:(?:can|could|would|will) (?:you|we|i) )?(?:please )?(?:(?:i(?:'d| would) like|i want|i need|help me|let's|let us)(?: you)?(?: to)? )?/, TAIL = /,? (?:please|for me|now|right now|por favor|bitte|s'il te plaît|per favore)$/u;
 const tidy = content => String(content ?? "").trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/^[¡¿]/, "").replace(/[?.!\s]+$/, "").replace(COURTESY, "").replace(TAIL, "");
 const KIND = "(?:(?:phone|iphone|home|holiday|vacation|birthday|wedding|family|short|long|little|mp4|mov|video|movie) )*", ONE = `(?:(?:a|an|the|this|that|my|our|some|one of my) )?${KIND}(?:videos?|clips?|movies?|films?|footage|recordings? of my screen)(?: files?)?(?: (?:i (?:made|took|shot|filmed|recorded)|from my phone|on my (?:pc|computer)))?`;
