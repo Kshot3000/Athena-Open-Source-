@@ -4503,7 +4503,7 @@ const sports=pageLater(()=>import("./odds-view.mjs"),({createSports})=>createSpo
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak||talking(),voiceLevel:voiceInView,speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  page:(url,from)=>openPage(url,from),draft:draftFromView,
+  page:(url,from)=>openPage(url,from),draft:draftFromView,elsewhere:id=>$(id).click(),
 }));
 $("nav-sports").addEventListener("click",()=>{closeMenu();sports.open();});
 async function handleOddsRequest(request,content,t,options={}){

@@ -135,6 +135,9 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .odds-none p {max-width:calc(460*var(--a-px))}
 .sports[data-tab=games] .sports-list:has(>.odds-none) {grid-column:1/-1;max-width:none}
 .sports[data-tab=games]:has(.sports-list>.odds-none) .sports-detail {display:none}
+/* OFFLINE-3: nothing came back. One page over the whole stage says why, and prices have no way to be written. */
+.sports-gap {grid-column:1/-1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 calc(18*var(--a-px))}
+.sports.sports[data-gap] :is(.sports-list,.sports-detail,[data-sports=format]) {display:none}
 
 @media (max-width:1240px) {.odds-cards {columns:1}.sports-stage {grid-template-columns:calc(320*var(--a-px)) minmax(0,1fr)}}
 @media (min-width:1900px) {.sports-stage {grid-template-columns:calc(440*var(--a-px)) minmax(0,1fr)}}

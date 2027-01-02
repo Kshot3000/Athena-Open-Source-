@@ -43,9 +43,11 @@ test("what is plain already stays, and a second time changes nothing", () => {
 
 // A page that shows an error writes plainTrouble(error). What goes on to her model, or to a worker's page, is not shown.
 test("no page shows an error as it came", () => {
-  const ASKED_FIRST = ["sky-view.mjs", "world-view.mjs", "map-view.mjs", "now-view.mjs", "near-view.mjs"]; // these look at the reason, then go through now-reach.mjs or words of their own
+  const ASKED_FIRST = ["sky-view.mjs", "world-view.mjs", "map-view.mjs", "now-view.mjs", "near-view.mjs", "markets-view.mjs", "odds-view.mjs"]; // these look at the reason, then go through now-reach.mjs or words of their own
   const raw = readdirSync(at("../ui/")).filter(name => name.endsWith("-view.mjs") && !ASKED_FIRST.includes(name)).filter(name => /String\(error\?\.message|textContent ?= ?error\.message|say\(error\.message/.test(read(`../ui/${name}`)));
   assert.deepEqual(raw, []);
+  // OFFLINE-3: these two keep the reason as it came to know a lost connection by it, and only now-reach.mjs puts it on the screen.
+  for (const name of ["markets-view.mjs", "odds-view.mjs"]) for (const line of read(`../ui/${name}`).split("\n").filter(line => /reasonOf\(/.test(line))) assert.doesNotMatch(line.replace(/(?:plainReason|showGap)\(reasonOf\(error\)\)|const reason = reasonOf\(error\), text = plainReason\(reason\);/g, ""), /reasonOf\(/, `${name}: ${line.trim().slice(0, 120)}`);
   const app = read("../ui/app.js");
   assert.match(app, /const info = said => \{\s*const message = plainTrouble\(said\)/); assert.doesNotMatch(app, /info\(String\(error/);
 });

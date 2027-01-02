@@ -20,6 +20,9 @@
 .markets-main {overflow:auto;grid-auto-rows:max-content;min-width:0;min-height:0;display:grid;gap:calc(14*var(--a-px));align-content:start;overscroll-behavior:contain}
 .markets[data-gap] .markets-main>:not([data-markets=gap]) {display:none}
 .markets[data-gap] .markets-main {align-content:safe center}
+/* OFFLINE-3: a list that could not come either says nothing more, so the page has the width. */
+.markets[data-gap]:not([data-gap=same],[data-rows]) .markets-side {display:none}
+.markets[data-gap]:not([data-gap=same],[data-rows]) .markets-main {grid-column:1/-1}
 /* The head: what it is, what it costs, and how it moved over the range in view */
 .markets-head {display:grid;gap:calc(2*var(--a-px))}
 .markets-title {display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--a-px))}
@@ -141,6 +144,7 @@
  .markets-list .now-price .now-stroke {stroke-width:2}
  .markets-list .now-price b {text-align:left}
  .markets-main {overflow:visible;gap:calc(12*var(--a-px))}
+ .markets[data-gap] .markets-main {padding-top:calc(28*var(--a-px))}
  .markets-stage {padding:calc(14*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px))}
  .markets-price b {font-size:calc(42*var(--a-px));line-height:1.12}
  .markets-price .now-delta {font-size:var(--a-type-lead)}

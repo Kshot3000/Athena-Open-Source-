@@ -17,12 +17,13 @@ const ui = new URL("../ui/", import.meta.url), read = name => readFileSync(new U
 test("every first page has its picture and every idea its small sign", () => {
   let pages = 0;
   for (const name of readdirSync(ui).filter(name => name.endsWith("-view.mjs"))) {
-    const code = read(name); if (!code.includes("startPage(")) continue; pages++;
+    const code = read(name); if (!/(?:start|reach)Page\(/.test(code)) continue; pages++;
     const picture = /picture: "(\w+)"/.exec(code + read("now-reach.mjs"))[1], file = new URL(`assets/start/${picture}.webp`, ui); assert.ok(statSync(file).size < 80_000, `${picture} is small`);
     for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.match(signUrl(icon), /assets\/signs\//, `${name}: ${icon}`);
   }
-  // The eighth is Right now with no internet (NOW-OFFLINE-1), the ninth Markets the same (MARKETS-1), the tenth Law (LAW-1), the eleventh Page watch (PAGE-WATCH-1).
-  assert.equal(pages, 11);
+  // The eighth is Right now with no internet (NOW-OFFLINE-1), the ninth Markets the same (MARKETS-1), the tenth Law (LAW-1), the eleventh Page watch (PAGE-WATCH-1),
+  // the twelfth Sports with no internet (OFFLINE-3). Right now, Markets and Sports have theirs from reach-page.mjs.
+  assert.equal(pages, 12);
 });
 test("an empty page is hidden on the main screen only, not in every window", () => {
   // Connections and Add-ons opened to nothing at all while nothing was added.
