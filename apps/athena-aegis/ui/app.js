@@ -3574,7 +3574,7 @@ function momentHere(){
     entry:entryOf(held),entryNear:entryOf(answers.here.nearTo(t,["calendar"])?.message),list:held?.source==="list"&&held.list&&lists.nameOf(held.list)?{name:lists.nameOf(held.list),things:lists.things(held.list).map(each=>each.text)}:null,lists:lists.names(),
     events:childHere?[]:book.events(dayStart(new Date()),dayStart(new Date(),2)).map(e=>({title:e.title,start:new Date(e.start),allDay:!!e.allDay,place:e.place??""})),bills:bills.list.map(each=>each.name),playing:!!music.player.song,spent:held?.source==="track"?track.of("money").slice(-12):[],recipe:!!recipeAmong(t.messages.slice(-8)),
     budget:!!sheet&&/budget/i.test(`${sheet.title??""} ${sheet.name??""}`),budgeted:track.limits.length>0,note:held?.source==="memory"?state.memory.at(-1)?.text??"":"",joke:t.messages.slice(-5).some(m=>m.role==="user"&&/\bjokes?\b/i.test(m.content)),
-    knows:place=>!!parseQuickRequest(`what time is it in ${place}`,new Date(),"",[])?.answer,told:t.messages.filter(m=>m.role==="user").slice(-40).map(m=>String(m.content)),memory:state.memory.map(m=>String(m.text??"")),
+    knows:place=>!!parseQuickRequest(`what time is it in ${place}`,new Date(),"",[])?.answer,homeLinked:home.status.linked,turns:t.messages.slice(-16).map(m=>({who:m.role,text:String(m.content)})),told:t.messages.filter(m=>m.role==="user").slice(-40).map(m=>String(m.content)),memory:state.memory.map(m=>String(m.text??"")),
     phrases:t.messages.flatMap((m,at)=>m.source==="sayin"&&at?[{ask:String(t.messages[at-1].content),answer:String(m.content)}]:[]),onCalendar:word=>!childHere&&book.events(dayStart(new Date()),dayStart(new Date(),370)).some(e=>e.title.toLowerCase().includes(word))};
 }
 /** DAY-TALK-1: every reader gets the sentence as the tools know it, and the chat keeps it as it was said. */
@@ -7105,7 +7105,7 @@ async function sendMessage(options={}){
   if(moment?.parts){
     const mt=current(),from=mt.messages.length;await sendInParts(moment.parts,options);
     // One wish that took two orders stands in the chat as one: what was said, and what came of it.
-    if(moment.one&&mt.messages.length>from+2){const answer=mt.messages.at(-1);mt.messages.splice(from+1,mt.messages.length-from-1,answer);mt.messages[from].content=content;persistConversations();renderAll();}
+    if(moment.one&&mt.messages.length>from+2){const answer=mt.messages.at(-1);if(moment.both)answer.content=mt.messages.slice(from).filter(m=>m.role==="assistant").map(m=>String(m.content).replace(/ Reminders appear while Athena is open;.*$/s,"")).join("\n\n");mt.messages.splice(from+1,mt.messages.length-from-1,answer);mt.messages[from].content=content;persistConversations();renderAll();}
     return;}
   // The chat keeps the owner's own words: only what is read changes, and what her brain is asked.
   if(moment?.ask){options={...options,shown:options.shown??content};content=said=spelled=typed=moment.ask;}else if(moment?.as){keepsSaid(current(),moment.as,content);content=said=spelled=typed=moment.as;}else if(moment)said=spelled=typed=moment;
