@@ -6,6 +6,7 @@
  */
 import { createViewPace } from "./pace.mjs";
 import { inLanguage, setWords } from "./language.mjs";
+import { restAthlete } from "./athlete.mjs";
 import { FLAT, LOW, blend, drawChair, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf, roundOf } from "./workout-figure.mjs";
 import { KINDS, MOVES, PARTS, kindById } from "./workout-moves.mjs";
 import { MINUTES, jumpFrom, keptRun, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
@@ -23,7 +24,7 @@ const mix = (a, b, t) => a + (b - a) * t, TURN = .7;
 export function createWorkoutView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-workout]")].map(node => [node.dataset.workout, node])), c = ui.canvas.getContext("2d");
   let kind = KINDS[0], minutes = usualMinutes(kind.id), parts = [], without = [], done = null, plan = planFor(kind.id, minutes), run = null, aloud = true, shown = null, picked = false;
-  let last = 0, clock = 0, view = null, joints = null, from = null, turned = 9, lock = null;
+  let last = 0, clock = 0, view = null, joints = null, from = null, posed = null, before = null, turned = 9, lock = null;
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
 
   const soon = drawSoon(window), pictures = new Map(), picture = move => pictures.get(move) ?? pictures.set(move, movePicture(document, move, 52, soon)).get(move);
@@ -45,8 +46,8 @@ export function createWorkoutView(root, host) {
   function mark() { for (const node of ui.moves.children) node.setAttribute("aria-pressed", String(node.dataset.move === shown?.id)); }
   /** Another move for the person of light, who goes over into it. */
   function show(move) {
-    if (move === shown) return; from = joints; turned = 0; clock = 0; shown = move; mark(); setWords(ui.name, move.name); setWords(ui.how, move.how);
-    ui.canvas.setAttribute("aria-label", `A figure of light shows the move: ${move.name}`);
+    if (move === shown) return; from = joints; before = posed; turned = 0; clock = 0; shown = move; mark(); setWords(ui.name, move.name); setWords(ui.how, move.how);
+    ui.canvas.setAttribute("aria-label", `An athlete of marble shows the move: ${move.name}`);
   }
   function page(name) { for (const each of ["pick", "go", "end"]) ui[each].hidden = each !== name; ui.told.hidden = name === "end"; root.dataset.at = name; }
 
@@ -69,7 +70,7 @@ export function createWorkoutView(root, host) {
       if (step.go) { clock = 0; chime("reach"); }
       else { const words = `${inLanguage(step.move.name)}. ${inLanguage(step.move.how)}`; say(lead ? `${inLanguage("Get ready.")} ${words}` : `${inLanguage("Coming up")}: ${words}`); }
     }
-    if (step.go && step.move.sides && !run.other && part >= .5) { run.other = true; from = joints; turned = 0; clock = 0; setWords(ui.when, "Other side"); chime("place"); say("Other side."); }
+    if (step.go && step.move.sides && !run.other && part >= .5) { run.other = true; from = joints; before = posed; turned = 0; clock = 0; setWords(ui.when, "Other side"); chime("place"); say("Other side."); }
     if (run.second !== left) { if (left <= 3 && run.second > left) chime("place"); run.second = left; setWords(ui.count, String(left)); }
     const parts = [...ui.steps.children]; for (const [nr, node] of parts.entries()) { const own = plan.steps[nr * 2 + 1], full = nr * 2 + 1 < at ? 1 : nr * 2 + 1 > at ? 0 : into / own.seconds; node.firstChild.style.transform = `scaleX(${full.toFixed(3)})`; }
     const rest = Math.ceil(plan.seconds - run.at); setWords(ui.left, `Time left: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`);
@@ -145,7 +146,7 @@ export function createWorkoutView(root, host) {
     // The ring in the stone: what is left of this move, or of the pause.
     const work = root.hasAttribute("data-work"), spot = run && placeIn(plan, run.at), rx = Math.min(wide * .45, goal.scale * .9, (tall - goal.floor) / LOW * .97);
     drawPodium(c, wide / 2, goal.floor + rx * FLAT * .12, rx, spot ? { part: 1 - spot.part, tone: work ? "#ffd35c" : "#8fe0ff" } : null);
-    const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses, kneel: shown.kneel });
+    const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses, kneel: shown.kneel, next, before: before && t < 1 ? { ...before, t: ease } : null }); posed = { joints: next, front: !!shown.front, kneel: shown.kneel };
   }
   function loop(now) {
     if (!root.open) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(1, (now - last) / 1000 || 0); last = now;
@@ -159,7 +160,7 @@ export function createWorkoutView(root, host) {
   /** @param wish {kind, minutes, parts, without, move, look} from parseWorkoutRequest: it starts at once, unless somebody only wants to look. */
   function open(wish = null, { spoken = true } = {}) {
     stop(); if (wish) choose(wish.kind, wish.minutes, wish.parts ?? [], wish.without ?? []); else { picked = false; prepare(); } page("pick"); if (wish?.move) { picked = true; show(MOVES[wish.move]); }
-    if (!root.open) { root.showModal(); from = joints = view = null; ui.start.focus({ preventScroll: true }); } pace.stop(); last = window.performance.now(); pace.next(loop);
+    if (!root.open) { root.showModal(); from = joints = view = posed = before = null; ui.start.focus({ preventScroll: true }); } pace.stop(); last = window.performance.now(); pace.next(loop);
     if (wish && !wish.look) begin({ spoken }); else if (!wish) { const there = host.work?.read(), was = keptRun(there); if (was) { choose(was.kind, was.minutes, was.parts, was.without ?? []); begin({ spoken: was.aloud, from: was }); } else if (there) host.work.forget(); }
   }
   ui.start.addEventListener("click", () => begin()); ui.pause.addEventListener("click", () => pause()); ui.skip.addEventListener("click", () => jump(1)); ui.back.addEventListener("click", () => jump(-1)); ui.stop.addEventListener("click", leave); ui.again.addEventListener("click", leave);
@@ -171,7 +172,7 @@ export function createWorkoutView(root, host) {
     if (key === " " && !event.target.closest("button")) pause(); else if (key === "ArrowRight") jump(1); else if (key === "ArrowLeft") jump(-1); else return; event.preventDefault(); event.stopPropagation();
   });
   root.addEventListener("cancel", event => { if (run) { event.preventDefault(); leave(); } });
-  root.addEventListener("close", () => { pace.stop(); stop(); host.hush(); });
+  root.addEventListener("close", () => { pace.stop(); stop(); host.hush(); restAthlete(); });
   // Nobody works out in front of a hidden window, and the screen may go dark again after it.
   document.addEventListener("visibilitychange", () => { if (document.hidden && run) { if (!run.paused) pause(true); host.work?.save(); } });
   return Object.freeze({ open, hear, log, takesStop: text => !!run && hearWorkout(text) !== null, get chosen() { return { kind: kind.id, minutes, parts, without }; }, /** The last one that was done: { minutes, at, logged }, or null. */ get done() { return done; }, get isOpen() { return root.open; }, get running() { return !!run; }, /** For the proofs: some seconds go by at once. */ pass(seconds) { if (run) { run.at += seconds; run.done += seconds; follow(); } } });

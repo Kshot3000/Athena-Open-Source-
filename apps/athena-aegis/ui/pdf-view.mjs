@@ -5,6 +5,7 @@
  * saved is always a new file.
  */
 import { openPicture } from "./document-source.mjs";
+import { answerPages, boxesOf, createBoxes, drawnAs } from "./pdf-form.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
 import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable, unseen } from "./pdf-hide.mjs";
 import { pagesIn } from "./paper-talk.mjs";
@@ -19,6 +20,8 @@ let library;
 const drawer = () => library ??= import("./vendor/pdfjs/pdf.min.mjs").then(pdfjs => {
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href; return pdfjs;
 }, error => { library = undefined; throw error; });
+/** PDF.js's AnnotationMode.ENABLE_STORAGE. */
+const WITH_ANSWERS = 3;
 const plain = text => Object.assign(new Error(text), { plain: true });
 
 /** @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
@@ -74,7 +77,7 @@ export function createPdfView(root, host) {
         try { await openForWriting(bytes, password); } catch { void loading.destroy(); throw plain(`${name} is damaged and could not be opened.`); }
         if (pages.length + shown.numPages > PDF_LIMITS.pages) { void loading.destroy(); throw plain("That is more than 500 pages. Save this one first, then start another."); }
         const sheets = []; for (let at = 1; at <= shown.numPages; at++) sheets.push(await shown.getPage(at));
-        return { name, bytes, password, loading, sheets };
+        return { name, bytes, password, loading, sheets, filled: shown.annotationStorage };
       }
       if (shown) { changes = true; void loading.destroy(); }
       const given = await askPassword(name, asked && !shown, changes); asked = true; if (given === null) return null; password = given;
@@ -96,12 +99,12 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [], seen: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [], seen: [], boxes: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
     say(trouble, trouble ? "error" : "");
-    if (added && !before.length && (task === "sign" || task === "fill")) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id); if (!trouble) say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
+    if (added && !before.length && (task === "sign" || task === "fill")) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id, task !== "sign"); if (!trouble) say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
     else render();
     if (added && !before.length) { chooseAsked(); CARDS[task]?.(); }
     if (added) task = "";
@@ -115,9 +118,16 @@ export function createPdfView(root, host) {
     while (jobs.length) { const job = jobs.shift(); try { await job(); } catch { /* a page that will not draw stays white */ } }
     drawing = false;
   }
+  /** PDF-FORM-1: the boxes of a form on this page. */
+  const boxesOn = page => sources.get(page.source).boxes[page.index] ??= sizeOf(page).getAnnotations().then(boxesOf, () => []);
+  /** How PDF.js is asked for a page: with what was filled in, once something was. */
+  const asFilled = (page, boxes) => {
+    const { filled } = sources.get(page.source); for (const [id] of [...filled]) filled.remove(id); if (!page.answers) return {};
+    for (const [id, value] of drawnAs(boxes, page.answers)) filled.setValue(id, value); return { annotationMode: WITH_ANSWERS };
+  };
   async function paint(canvas, page, scale, marks = true) {
-    const view = viewOf(page, scale), fresh = document.createElement("canvas"); fresh.width = Math.max(1, Math.round(view.width)); fresh.height = Math.max(1, Math.round(view.height));
-    await sizeOf(page).render({ canvas: fresh, viewport: view, background: "#fff" }).promise;
+    const view = viewOf(page, scale), fresh = document.createElement("canvas"), boxes = page.answers ? await boxesOn(page) : []; fresh.width = Math.max(1, Math.round(view.width)); fresh.height = Math.max(1, Math.round(view.height));
+    await sizeOf(page).render({ canvas: fresh, viewport: view, background: "#fff", ...asFilled(page, boxes) }).promise;
     const pen = canvas.getContext("2d"); canvas.width = fresh.width; canvas.height = fresh.height; pen.drawImage(fresh, 0, 0);
     for (const each of [...page.stamp ? [page.stamp] : [], ...marks ? page.marks : [], ...page.number ? [page.number] : []]) {
       const [x, y] = view.convertToViewportPoint(each.x, each.y); pen.save(); pen.globalAlpha = each.clear ?? 1; pen.translate(x, y); pen.rotate((standing(page) - each.up) * Math.PI / 180);
@@ -196,20 +206,32 @@ export function createPdfView(root, host) {
   /** The room words take, in the page's own measure. */
   const roomFor = (text, size) => { measuring.font = `100px ${LETTERS}`; return { w: Math.max(size * .5, measuring.measureText(text || "Your words").width * size / 100), h: size * LINE }; };
   const markOf = () => pageOf(one)?.marks[mark] ?? null;
-  let scale = 1, painted = null;
-  function openPage(id) { one = id; mark = null; painted = null; refresh(); void showPage(); }
-  function closePage() { dropEmpty(); say(""); cover(false); one = null; mark = null; render(); }
-  function dropEmpty() { const page = pageOf(one); if (page?.marks.some(each => each.kind === "text" && !each.text.trim())) { set(markPage(pages, one, page.marks.filter(each => each.kind !== "text" || each.text.trim())), false); mark = null; } }
-  async function showPage() {
+  let scale = 1, whole = 1, painted = null, near = false, signAt = null;
+  function openPage(id, tell = true) { one = id; mark = null; painted = null; refresh(); void showPage(); if (tell) void tellBoxes(); }
+  function closePage() { dropEmpty(); say(""); cover(false); one = null; mark = null; if (near) { near = false; zoom = 1; } render(); }
+  /** The boxes of a form. One that is too small to write in comes closer first, and stays so until the page is left. */
+  const boxes = createBoxes(ui.boxes, {
+    answer(box, value) { const page = pageOf(one); if (!page || (page.answers?.[box.name] ?? box.value) === value) { boxes.settle(); return; } set(answerPages(pages, page.source, box.name, value)); say(""); void showPage(false); },
+    near(node, box) {
+      if (box.long) return; const coarse = window.matchMedia("(pointer:coarse)").matches, high = node.getBoundingClientRect().height; if (high >= (coarse ? 22 : 15)) return;
+      zoom = Math.min(4, zoom * (coarse ? 27 : 19) / high); near = true; void showPage(false); node.scrollIntoView({ block: "center", inline: "nearest" }); ui.stage.scrollLeft = Math.max(0, node.offsetLeft - ui.stage.clientWidth * .25);
+    },
+    sign(box) { signAt = box; cover(false); void openPad(); },
+  });
+  async function tellBoxes() { const page = pageOf(one); if (!page) return; const list = await boxesOn(page); if (page.id === one && list.length && !page.answers && !ui.said.dataset.tone) say("Press a box on the page to fill it in."); }
+  function dropEmpty() { boxes.flush(); const page = pageOf(one); if (page?.marks.some(each => each.kind === "text" && !each.text.trim())) { set(markPage(pages, one, page.marks.filter(each => each.kind !== "text" || each.text.trim())), false); mark = null; } }
+  /** @param fit the page is measured against its room again. Not while somebody writes: a phone's keyboard takes room for a moment. */
+  async function showPage(fit = true) {
     const page = pageOf(one); if (!page) return; const at = pages.indexOf(page), full = viewOf(page, 1), box = ui.stage.getBoundingClientRect();
     ui.where.textContent = `${at + 1} of ${pages.length}`; ui.before.disabled = at === 0; ui.after.disabled = at === pages.length - 1; ui.closer.setAttribute("aria-pressed", String(zoom > 1));
-    scale = Math.max(.05, Math.min((box.width - 4) / full.width, (box.height - 4) / full.height)) * zoom;
-    ui.sheet.style.width = `${full.width * scale}px`; ui.sheet.style.height = `${full.height * scale}px`; showMarks();
-    const want = `${page.id} ${page.turn} ${scale} ${JSON.stringify([page.number, page.stamp])}`; if (painted === want) return; painted = want;
+    if (fit) whole = Math.max(.05, Math.min((box.width - 4) / full.width, (box.height - 4) / full.height)); scale = whole * zoom;
+    ui.sheet.style.width = `${full.width * scale}px`; ui.sheet.style.height = `${full.height * scale}px`; showMarks(); void showBoxes(page);
+    const want = `${page.id} ${page.turn} ${scale} ${JSON.stringify([page.number, page.stamp, page.answers])}`; if (painted === want) return; painted = want;
     const sharp = Math.min(window.devicePixelRatio || 1, 4000 / (Math.max(full.width, full.height) * scale));
     if (!ui.paper.dataset.page || ui.paper.dataset.page !== page.id) { ui.paper.width = 1; ui.paper.dataset.page = page.id; }
-    jobs.unshift(async () => { if (painted === want) await paint(ui.paper, page, scale * sharp, false); }); void work();
+    jobs.unshift(async () => { if (painted === want) { await paint(ui.paper, page, scale * sharp, false); if (painted === want) boxes.settle(); } }); void work();
   }
+  async function showBoxes(page) { const list = await boxesOn(page), now = pageOf(one); if (now?.id !== page.id) return; boxes.show(now.id, list, viewOf(now, scale), scale, now.answers); }
   function showMarks() {
     const page = pageOf(one); if (!page) return; const view = viewOf(page, scale), nodes = [...ui.sheet.querySelectorAll(".pdf-mark")];
     page.marks.forEach((each, at) => {
@@ -232,6 +254,11 @@ export function createPdfView(root, host) {
     const middle = (a, b, c, d) => (Math.max(a, b) + Math.min(c, d)) / 2; const x = middle(sheet.left, stage.left, sheet.right, stage.right) - sheet.left; let y = middle(sheet.top, stage.top, sheet.bottom, stage.bottom) - sheet.top;
     while (page.marks.some(each => { const [ax, ay] = view.convertToViewportPoint(each.x, each.y); return Math.hypot(ax - x, ay - y) < 12; }) && y < view.height - 40) y += 30;
     const [px, py] = view.convertToPdfPoint(x, y); set(markPage(pages, one, [...page.marks, Object.freeze({ ...made, x: px, y: py, up: standing(page) })])); pick(page.marks.length); ui.sheet.querySelector(".pdf-mark[data-on]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  /** A signature goes straight into the box that was pressed for it. */
+  function inBox(made, { rect: [ax, ay, bx, by] }) {
+    const page = pageOf(one), flat = standing(page) % 180 === 0, less = Math.min(Math.abs(bx - ax) / (flat ? made.w : made.h), Math.abs(by - ay) / (flat ? made.h : made.w)) * .94; signAt = null;
+    set(markPage(pages, one, [...page.marks, Object.freeze({ ...made, w: made.w * less, h: made.h * less, x: (ax + bx) / 2, y: (ay + by) / 2, up: standing(page) })])); pick(page.marks.length);
   }
   async function putText(text) { await document.fonts?.load(`20px "Athena PDF"`).catch(() => {}); const full = viewOf(pageOf(one), 1), size = clamp(Math.min(full.width, full.height) / 48, 8, 40); put({ kind: "text", text, size, ...roomFor(text, size) }); if (!text) { ui.words.value = ""; ui.words.focus(); } }
   function resize(by) {
@@ -263,7 +290,7 @@ export function createPdfView(root, host) {
   }
   function moveTo(x, y) { const view = viewOf(pageOf(one), scale), [px, py] = view.convertToPdfPoint(clamp(x, 4, view.width - 4), clamp(y, 4, view.height - 4)); return { x: px, y: py }; }
   ui.sheet.addEventListener("pointerdown", event => {
-    const node = event.target.closest(".pdf-mark"); if (!node) { dropEmpty(); mark = null; showMarks(); if (covering && event.button === 0) drawCover(event); return; }
+    const node = event.target.closest(".pdf-mark"); if (!node && boxes.holds(event.target)) { mark = null; showMarks(); return; } if (!node) { dropEmpty(); mark = null; showMarks(); if (covering && event.button === 0) drawCover(event); return; }
     event.preventDefault(); node.focus({ preventScroll: true }); if (+node.dataset.at !== mark) pick(+node.dataset.at);
     const first = pages, held = markOf(), [cx, cy] = viewOf(pageOf(one), scale).convertToViewportPoint(held.x, held.y), sheet = ui.sheet.getBoundingClientRect(), larger = event.target.tagName === "I", reach = Math.hypot(event.clientX - sheet.left - cx, event.clientY - sheet.top - cy) || 1; let moved = false;
     const move = now => {
@@ -275,9 +302,9 @@ export function createPdfView(root, host) {
     const end = now => { if (now.pointerId !== event.pointerId) return; window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); if (moved) { past.push(first); refresh(); } };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
   });
-  ui.sheet.addEventListener("focusin", event => { const node = event.target.closest(".pdf-mark"); if (node && +node.dataset.at !== mark) pick(+node.dataset.at); });
+  ui.sheet.addEventListener("focusin", event => { const node = event.target.closest(".pdf-mark"); if (node && +node.dataset.at !== mark) pick(+node.dataset.at); else if (!node && mark !== null && boxes.holds(event.target)) { mark = null; showMarks(); } });
   ui.sheet.addEventListener("keydown", event => {
-    if (!markOf()) return; const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!markOf() || boxes.holds(event.target)) return; const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (step) { event.preventDefault(); const [x, y] = viewOf(pageOf(one), scale).convertToViewportPoint(markOf().x, markOf().y), far = event.shiftKey ? 20 : 3; hold(moveTo(x + step[0] * far, y + step[1] * far)); }
     else if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); takeAway(); }
   });
@@ -315,7 +342,7 @@ export function createPdfView(root, host) {
   ui.place.addEventListener("click", async () => {
     const box = ui.ink.getBoundingClientRect(), canvas = document.createElement("canvas"), sharp = 4; canvas.width = box.width * sharp; canvas.height = box.height * sharp; const pen = canvas.getContext("2d"); pen.scale(sharp, sharp);
     if (strokes.length) inkOn(pen, box.height); else nameOn(pen, box.width, box.height);
-    const made = await cut(canvas, "sign", .07); if (!made) return; closePad(); put(made); if (!signs++) say("Drag it to its place. The blue dot makes it larger or smaller.");
+    const made = await cut(canvas, "sign", .07); if (!made) return; closePad(); if (signAt) { inBox(made, signAt); return; } put(made); if (!signs++) say("Drag it to its place. The blue dot makes it larger or smaller.");
   });
   async function putTick() { const canvas = document.createElement("canvas"); canvas.width = canvas.height = 160; const pen = canvas.getContext("2d"); pen.strokeStyle = INK; pen.lineWidth = 20; pen.lineCap = pen.lineJoin = "round"; pen.beginPath(); pen.moveTo(24, 88); pen.lineTo(62, 126); pen.lineTo(136, 34); pen.stroke(); put(await cut(canvas, "tick", .024)); }
   /** Words with letters outside the PDF's own font (Greek, Chinese) go in as a picture of themselves. */
@@ -490,8 +517,8 @@ export function createPdfView(root, host) {
   async function plainOf(page) { const { texts } = sources.get(page.source), sheet = sizeOf(page); return texts[page.index] ??= { text: (await sheet.getTextContent()).items.map(item => item.str + (item.hasEOL ? "\n" : "")).join(""), notes: (await sheet.getAnnotations()).length > 0 }; }
   /** The typed letters of the page, and how much of it is covered by pictures. */
   async function lettersOn(page) {
-    const { letters } = sources.get(page.source), sheet = sizeOf(page); if (letters[page.index]) return letters[page.index];
-    const { OPS } = await drawer(), list = await sheet.getOperatorList(), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height), hidden: unseen(list, OPS) > .5 };
+    const { letters } = sources.get(page.source), sheet = sizeOf(page), had = letters[page.index]; if (had && had.answers === page.answers) return had;
+    const { OPS } = await drawer(), fields = page.answers ? await boxesOn(page) : [], list = await sheet.getOperatorList(asFilled(page, fields)), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { answers: page.answers, typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height), hidden: unseen(list, OPS) > .5 };
   }
   /** BLACKOUT-SCAN-1: the words in a picture of the page, read once by the text reader and then kept. */
   function seenOn(page) {
@@ -605,7 +632,7 @@ export function createPdfView(root, host) {
   function startOver() {
     more(false);
     round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeHide(); cover(false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
-    pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; painted = null; strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
+    pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; near = false; painted = null; boxes.clear(); strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
 
   const on = (name, act) => ui[name].addEventListener("click", act);
@@ -632,12 +659,12 @@ export function createPdfView(root, host) {
   on("pictures", openShots); on("shoot", () => void saveShots()); on("unshoot", () => { closeShots(); if (!busy) ui.pictures.focus({ preventScroll: true }); }); ui.onlychosen.addEventListener("change", tellShots);
   on("protect", openGuard); on("unguard", () => { closeGuard(); ui.protect.focus({ preventScroll: true }); }); ui.see.addEventListener("change", showSecret);
   for (const input of [ui.secret, ui.again]) input.addEventListener("input", matchSecret); ui.guard.addEventListener("submit", event => { event.preventDefault(); void saveGuarded(); });
-  on("done", closePage); on("sign", () => { cover(false); void openPad(); }); on("text", () => { cover(false); void putText(""); }); on("date", () => { cover(false); void putText(new Date().toLocaleDateString(host.locale)); }); on("tick", () => { cover(false); void putTick(); }); on("away", takeAway);
+  on("done", closePage); on("sign", () => { signAt = null; cover(false); void openPad(); }); on("text", () => { cover(false); void putText(""); }); on("date", () => { cover(false); void putText(new Date().toLocaleDateString(host.locale)); }); on("tick", () => { cover(false); void putTick(); }); on("away", takeAway);
   on("smaller", () => hold(resize(1 / 1.15))); on("larger", () => hold(resize(1.15)));
   ui.words.addEventListener("input", () => { const now = markOf(); if (now) hold({ text: ui.words.value, ...roomFor(ui.words.value, now.size) }, false); }); ui.words.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.words.blur(); } });
   const step = way => { dropEmpty(); const next = pages[pages.findIndex(page => page.id === one) + way]; if (next) openPage(next.id); }; on("before", () => step(-1)); on("after", () => step(1));
   on("closer", () => {
-    zoom = zoom > 1 ? 1 : 2; void showPage(); const held = ui.sheet.querySelector(".pdf-mark[data-on]");
+    zoom = zoom > 1 ? 1 : 2; near = false; void showPage(); const held = ui.sheet.querySelector(".pdf-mark[data-on]");
     // Closer to what is held, or else to the middle of the page.
     if (held) held.scrollIntoView({ block: "center", inline: "center" }); else ui.stage.scrollTo((ui.stage.scrollWidth - ui.stage.clientWidth) / 2, (ui.stage.scrollHeight - ui.stage.clientHeight) / 2);
   });
@@ -646,7 +673,7 @@ export function createPdfView(root, host) {
   root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.numbers.hidden) { event.preventDefault(); closeNumbers(); } else if (!ui.stamping.hidden) { event.preventDefault(); closeStamp(); } else if (!ui.hiding.hidden) { event.preventDefault(); ui.unhide.click(); } else if (!ui.shots.hidden) { event.preventDefault(); ui.unshoot.click(); } else if (!ui.guard.hidden) { event.preventDefault(); ui.unguard.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
   root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); if (!ui.shots.hidden) closeShots(); card(ui.numbers, false); card(ui.stamping, false); closeHide(); closeGuard(); dropEmpty(); });
   // The keyboard of a phone makes the window low for a moment: the page keeps its size then.
-  let wide = 0; new window.ResizeObserver(() => { if (!one || !root.open || document.activeElement === ui.words && ui.stage.clientWidth === wide) return; wide = ui.stage.clientWidth; void showPage(); }).observe(ui.stage);
+  let wide = 0; new window.ResizeObserver(() => { if (!one || !root.open || (document.activeElement === ui.words || boxes.holds(document.activeElement)) && ui.stage.clientWidth === wide) return; wide = ui.stage.clientWidth; void showPage(); }).observe(ui.stage);
 
   const same = file => sources.size === 1 && [...sources.values()].every(each => each.file.name === file.name && each.file.size === file.size && each.file.lastModified === file.lastModified);
   return {
@@ -678,7 +705,7 @@ export function createPdfView(root, host) {
       if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
       else if (CARDS[task] || wish.pages?.length) { if (one) closePage(); else render(); chooseAsked(); CARDS[task]?.(); } else if (one) void showPage(); else render();
       // "Sign it", said of pages that lie here already, goes straight to one.
-      if (pages.length && !one && !busy && request.on) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id); say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
+      if (pages.length && !one && !busy && request.on) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id, task !== "sign"); say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
     },
   };
 }

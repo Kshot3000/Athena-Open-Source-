@@ -63,10 +63,16 @@ signs, dates, numbers and saves a lease by talking, on a PC and a phone.
 
 Nothing on disk. Files are read into memory, the work stays there until **Start over** or until Athena closes, and what is saved is always a new file. Nothing is sent anywhere. A password is gone from the page as soon as the file is saved, and Athena cannot bring it back.
 
+## Forms (PDF-FORM-1)
+
+**Write or sign** opens a page, and the boxes of a form on it can be pressed: write in one, tick one, choose from its list, or press the box for a signature and sign. Enter and Tab go to the next one. A box too small to write in comes closer first. What was filled in before can be changed. Each box is one step for **Undo**. A form that is only printed lines has no boxes: use **Write**, **Tick** and **Today's date** there.
+
+`ui/pdf-form.mjs` holds all of it. The answers belong to the file, by the field's name, so a field that stands on two pages is filled in on both. PDF.js draws them through its own store of answers, pdf-lib writes them into the form before it becomes part of the page. Two things real forms do: a box to tick often says nothing about how it looks when it is empty (an empty picture is put in, or the form could not be saved as part of the page), and words its letters cannot write (Greek, Chinese) turn that page into a picture, as it was seen.
+
 ## Limits
 
 - The signature is a picture, like one on paper. It is not a certificate, and a file that carried a digital certificate loses it when it is saved anew.
-- The fields of a form become part of the page, with what was filled in. Write on them with **Write**.
+- The fields of a form are filled in where they stand (see Forms) and become part of the page when the file is saved, so nobody can change them in the new file. A form that reckons or checks by itself (a script in the PDF) does not do so here.
 - Links between pages, bookmarks and attachments of the old files are not carried over.
 - A file its maker locked against changes opens only with the maker's password. A file with an opening password is saved without one.
 - The lock is AES-256, as PDF 2.0 describes it. Acrobat Reader, Edge, Chrome, Firefox and Preview open it; a very old reader may not. It is as strong as the password.
@@ -92,6 +98,7 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `node --test tests/pdf.test.mjs`: the order of pages, where words land on a turned page, forms, passwords, sentences, translations. The files are read back with PDF.js.
 - `NODE_PATH=$(npm root -g) node tests/pdf-browser.mjs <folder>`: the real page on a PC and a phone. The files it saves can be opened with any reader.
 - `node --test tests/pdf-smaller.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-smaller-browser.mjs <folder>`: the same for smaller files, with a made scan whose colours are compared before and after.
+- `node --test tests/pdf-form.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-form-browser.mjs <folder>`: a form with every kind of box filled in, by hand and by keyboard, on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/pdf-lock-browser.mjs <folder>`: a password and page numbers, by asking and by pressing, on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/pdf-pictures-browser.mjs <folder>`: pages as pictures and a watermark, by asking and by pressing, on a PC and a phone. The saved pictures are opened and measured.
 - `node --test tests/pdf-hide.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-hide-browser.mjs <folder>`: blacked out words, with the saved file opened up and searched for them.

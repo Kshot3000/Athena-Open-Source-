@@ -8,6 +8,10 @@ Your family drawn as a tree, with photos, years and notes. Ask for it in the cha
 - While the page is open, or right after she spoke of the tree, plain talk is enough: "My mom is Linda Cole", "She was born in 1951", "I have two brothers, Tim and Mark", "Tim's wife is Ann", "How old is Emma?", "Who's the oldest?", "Change her last name to Park", "Take Mark out", "Undo that". She says back what went in. At any other time such a sentence is ordinary talk.
 - A relative can be placed in one sentence: "my grandmother Rose, my mom's mother", "my uncle Bill on my mom's side", "Tom is married to Lisa". For a cousin she asks whose child they are.
 - Two people in one sentence are both added: "my mom is Anna and my dad is Peter", "my brother is Tom and his wife is Sara". Names need no capital letter: "add my mom anna cole to my family tree", then "and my dad peter".
+- It may begin with one sentence: "start my family tree, I'm Maria Baker, born 1981". After "make a family tree" the name alone is enough.
+- Told as people tell it: "they had three kids: Linda, uncle Steve and aunt Carol" (uncle is no part of his name, and a Linda who is there is not put in twice), "I have a brother named Tom and a sister named Jessica", "my dad's parents were George and Helen Baker", "my mom married Robert Cole in 1979" (wedding days are not kept, and she says so), "my son Max was born on March 3, 2012 in Denver", "change Rose's birth year to 1937", "how old is grandma Rose?", "where was George born?".
+- One sentence she does not understand does not end the talk: for three answers more she goes on taking what names somebody in the tree.
+- "Whose birthday is next?", "When is Ben's birthday?", "Any birthdays coming up?" know the whole days in the tree too, in any chat, of those who live (`familyDays` in `ui/family-tree.mjs`).
 - In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
 
 The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.

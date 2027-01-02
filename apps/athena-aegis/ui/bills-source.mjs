@@ -235,5 +235,6 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
   if (wish.do === "not") { if (last) bills.mark(bill.id, last, false); return { open: false, text: `Not paid: ${name}, ${cost(bill)}, due on ${date(bills.current(bill))}.` }; }
   // A second "I paid the rent" on the same day must not mark the next one.
   if (done && left * rhythmOf(bill.every).year > 240) return { open: false, text: `It is marked as paid already: ${name}. Next on ${date(day)}.` };
+  const before = bills.markBefore(bill.id); if (before !== null) return { open: false, text: `Paid: ${name}, ${cost(bill)}, for ${date(before)}. Next on ${date(bills.current(bills.find(bill.id)))}.` };
   bills.mark(bill.id, day, true); return { open: false, text: `Paid: ${name}, ${price(costOn(bill, day), bill.money)}. ${bills.over(bill) ? "That was the last one." : `Next on ${date(bills.current(bill))}.`}` };
 }

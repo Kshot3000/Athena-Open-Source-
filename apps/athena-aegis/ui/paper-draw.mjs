@@ -3,7 +3,7 @@
  * left, drawn twice from the same plan: on the screen as SVG and into a PDF with
  * real text. The resume (RESUME-1) and the invoices (INVOICE-1) use it.
  */
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 
 const FACES = Object.freeze({ sans: { regular: "Helvetica", bold: "HelveticaBold", italic: "HelveticaOblique" }, serif: { regular: "TimesRoman", bold: "TimesRomanBold", italic: "TimesRomanItalic" } });
 /** The letters every PDF reader knows without a font in the file: those of western Europe. */

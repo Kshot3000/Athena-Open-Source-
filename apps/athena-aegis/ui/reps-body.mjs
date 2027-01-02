@@ -37,5 +37,5 @@ export function bodyOf(spots, scale, front) {
 /** Draws them where they are. `uses` lights the muscles at work. */
 export function drawBody(c, spots, shape, front, uses, alpha = 1) {
   const scale = scaleOf(spots, shape); if (!(scale > 10)) return; const { joints, turned } = bodyOf(spots, scale, front);
-  c.save(); if (turned) c.scale(-1, 1); drawFigure(c, joints, { x: 0, floor: FLOOR, scale, front }, { uses, alpha }); c.restore();
+  c.save(); if (turned) c.scale(-1, 1); drawFigure(c, joints, { x: 0, floor: FLOOR, scale, front, turn: front ? -Math.PI / 2 : 0, pitch: 0 }, { uses, alpha }); c.restore();
 }

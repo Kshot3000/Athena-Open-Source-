@@ -4,6 +4,7 @@ What you want to keep up, ticked day by day: how many days in a row, your best, 
 
 - "Change my reading habit to 20 pages", "make it weekdays only", "make reading 3 times a week", "rename my reading habit to read a book". The days it was done stay.
 - "Start a habit of reading every day", "New habit: floss", "Make stretching a habit"
+- "Add habits: read, walk and floss", "Start a habit to drink water and read for 20 minutes": each its own habit, and one **Undo** for all (HABITS-SEVERAL-1). "Brushing and flossing" stays one
 - "Start a habit: gym 3 times a week", "Start a habit to run on Mondays and Fridays"
 - "I read today", "I did my stretching", "I flossed yesterday", "I read and stretched", "Check off reading"
 - "I didn't read today" takes it back

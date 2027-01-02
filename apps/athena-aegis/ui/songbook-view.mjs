@@ -11,7 +11,7 @@ import { INSTRUMENTS, instrumentById } from "./instrument-source.mjs";
 import { SONGS } from "./songbook-list.mjs";
 import { tuneThing } from "./tune-things.mjs";
 import { KINDS, barsInLine, barsOf, fieldOf, hasParts, letterOf, liftInto, musicSize, reline, searchSongs, shape, songById, songOfDay, splitTunes, versesOf, wholesPerSecond } from "./songbook-source.mjs";
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 import { PAPERS } from "./cards-art.mjs";
 
 const MODES = { m: "m", min: "m", aeo: "m", dor: " Dorian", mix: " Mixolydian", phr: " Phrygian", lyd: " Lydian", loc: " Locrian" }, AHEAD = .3, MOST_FILE = 600_000, MOST_TUNES = 300, SPEEDS = [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
