@@ -134,6 +134,8 @@
  .markets .markets-side .now-rail {flex-wrap:nowrap;padding:2px 0 calc(8*var(--a-px));border:0}
  .markets-list {display:flex;gap:calc(8*var(--a-px));overflow-x:auto;scrollbar-width:none;padding:0!important}
  .markets-list li {flex:none;border:0!important}
+ .markets-list .markets-wait:has(+.markets-ghosts) {flex:none;min-height:0}
+ .markets-list .markets-ghosts {flex:1;min-width:0;max-height:calc(116*var(--a-px));overflow:hidden}
  .markets-list .markets-wait {min-height:calc(116*var(--a-px));flex:1}
  .markets .markets-list .now-price {width:calc(140*var(--a-px));min-height:calc(116*var(--a-px));grid-template:"name" auto "price" auto "delta" auto "chart" 1fr/minmax(0,1fr);gap:calc(1*var(--a-px)) 0;padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #9cc8ff2e;background:linear-gradient(170deg,#12305c,#0b1c39)}
  .markets .markets-list .now-price[aria-current] {box-shadow:none;border-color:var(--energy);background:linear-gradient(170deg,#1f4d8a,#10294f)}

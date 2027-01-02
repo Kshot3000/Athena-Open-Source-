@@ -190,3 +190,5 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 :root[data-words] .odds-ends b {font-size:calc(30*var(--a-px)*1.2/var(--words))}
 :root[data-words=huge] .sports .odds-runner {gap:calc(8*var(--a-px));padding-inline:calc(6*var(--a-px));font-size:calc(1.1*var(--a-type-small)/var(--grown))}
 :root[data-words=huge] .sports .odds-runner :is(strong,b) {font-size:inherit}
+/* While the live sources answer, what stands beside the games lies on a card (GHOST-LINES-1). */
+.sports-detail>.ghost {padding:calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}

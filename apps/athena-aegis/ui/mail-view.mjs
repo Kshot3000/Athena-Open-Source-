@@ -3,6 +3,7 @@
  * plain words, and the card every letter waits on before it is sent. The
  * Send button on that card is the only place that calls `send`.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { lossWords } from "./now-reach.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { LIMITS, answerSubject, answerTo, dayWords, draftPrompt, falseName, isAddress, noAnswer, ownWords, peopleNamed, readAddresses, readDraft, readSummary, signOf, sumPrompt, whenWords, whoWords } from "./mail-source.mjs";
@@ -210,7 +211,7 @@ export function createMailView(root, host) {
   }
   async function begin() { if (!root.open) root.showModal(); ui.title.focus({ preventScroll: true });
     // The list of accounts can take a while: a word instead of an empty page.
-    const slow = setTimeout(() => { if (!account && !draft) sheet(make("p", "mail-quiet", "One moment.")); }, 400);
+    const slow = setTimeout(() => { if (!account && !draft) sheet(make("p", "mail-quiet", "One moment."), ghostLines(document, "rows", 6)); }, 400);
     try { await load(); } finally { clearTimeout(slow); } render(); }
   const api = {
     load, fetch, letterOf, sumUp,
