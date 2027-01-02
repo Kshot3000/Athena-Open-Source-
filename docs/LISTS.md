@@ -117,3 +117,5 @@ Tests: `tests/list-real.test.mjs`, and `tests/list-real-browser.mjs` for the pag
 - `NODE_PATH=$(npm root -g) node tests/lists-order-browser.mjs` drags with a mouse and a finger, and moves with the keyboard
 
 Not yet: an order of the shelves themselves, and other languages in the chat.
+
+**One thing instead of another (MOMENT-TALK-1, 2027-01-02).** "Put cheese instead", right after the eggs, and "add cheese instead of eggs to my list" change the eggs to cheese. When there are no eggs on the list, the cheese is added. Before, the list held a thing called "Cheese instead of eggs".

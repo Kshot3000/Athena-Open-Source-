@@ -143,6 +143,7 @@ export function readSpan(text, now) {
   const words = flat(text).toLowerCase(), week = plus => { const monday = dayStart(now, -((now.getDay() + 6) % 7) + 7 * plus); return [monday, dayStart(monday, 7)]; };
   if (/\bthis weekend\b|\bthe weekend\b/.test(words)) { const saturday = now.getDay() === 0 ? dayStart(now, -1) : dayStart(now, 6 - now.getDay()); return { from: saturday < dayStart(now) ? dayStart(now) : saturday, to: dayStart(saturday, 2), label: "this weekend" }; }
   if (/\bnext week\b/.test(words)) { const [from, to] = week(1); return { from, to, label: "next week" }; }
+  const of = /\bweek (?:of|with|around) (?:the )?(.{3,30})$/.exec(words), then = of && readWhen(of[1], now); if (then) { const monday = dayStart(then.day, -((then.day.getDay() + 6) % 7)); return { from: monday < dayStart(now) && dayStart(monday, 7) > now ? dayStart(now) : monday, to: dayStart(monday, 7), label: `in the week of ${dayName(monday, now).replace(/^on /, "")}` }; }
   if (/\b(?:this|the) (?:whole |rest of the )?week\b|\brest of the week\b/.test(words)) return { from: dayStart(now), to: week(0)[1], label: "this week" };
   if (/\bnext month\b/.test(words)) return { from: new Date(now.getFullYear(), now.getMonth() + 1, 1), to: new Date(now.getFullYear(), now.getMonth() + 2, 1), label: "next month" };
   if (/\bthis month\b/.test(words)) return { from: dayStart(now), to: new Date(now.getFullYear(), now.getMonth() + 1, 1), label: "this month" };

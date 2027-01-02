@@ -45,7 +45,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter((
   await told("write me two sentences about old lighthouses", /warm socks/); await say("email this to Gwen"); await card("warm socks"); await page.waitForSelector("#mail .mail-people:not([hidden])"); await page.waitForTimeout(600); assert.match(await page.textContent("#mail .mail-people"), /no address for “Gwen”.*remember that/s); await shot(`${label}-answer`); await leave(); assert.equal(sent.length, 1);
   // With no email linked, these sentences stay with her.
   assert.deepEqual(errors, []); await page.context().close(); linked = false;
-  const bare = await app.open(options); await bare.say("reply to Sarah that I'll be there"); await bare.page.waitForFunction(() => /warm socks/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "")); assert.equal(await bare.page.isVisible("#mail"), false); assert.deepEqual(bare.errors, []); await bare.page.context().close();
+  const bare = await app.open(options); await bare.say("reply to Sarah that I'll be there"); await bare.page.waitForFunction(() => /Hi Sarah,[^]*I'll be there/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "")); assert.equal(await bare.page.isVisible("#mail"), false); assert.deepEqual(bare.errors, []); await bare.page.context().close();
   console.log(`${label}: days, names, "the first one", "tell her", two people, an answer as a letter`);
 }
 await app.close(); console.log("Email talk: every check passed.");
