@@ -1393,6 +1393,29 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-preview:empty{display:none}
 :is(.oly-card,.oly-preview) pre{max-height:min(30vh,360px);overflow:auto;margin:var(--a-gap-2) 0;padding:var(--a-gap-3);border-radius:var(--a-round-s);border:1px solid var(--a-line);background:var(--a-well);color:var(--a-ink);font:max(13px,calc(var(--a-u)*.85))/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .oly-preview pre{font:400 var(--a-type)/1.5 var(--a-face)}
+/* ALLOW-LOOK-1: what waits for a yes (allowLook in pc-work.mjs): the words in a search field, a page in its window, a file as paper, and the way it takes from her to the site. */
+.oly-aegis p:empty{display:none}
+.oly-aegis:has(p:empty) h3{grid-row:1/3}
+.allow-look{display:grid;gap:var(--a-gap-3);margin-top:var(--a-gap-3);min-width:0}
+.allow-look>*{min-width:0;overflow-wrap:anywhere}
+.allow-words,.allow-page,.page-address{max-height:min(30vh,360px);overflow:auto;box-sizing:border-box;padding:.7em 1.1em .7em 3.5em;border:1px solid #8fc4ff4d;border-radius:1.6em;background:var(--allow-sign) .95em .55em/1.75em 1.75em no-repeat,linear-gradient(180deg,#040c20,#0a1a3c);box-shadow:inset 0 2px 7px #000a;color:var(--a-ink);line-height:1.45}
+.allow-words{--allow-sign:url("./assets/signs/search.webp")}
+.allow-words strong{font-weight:600}
+.allow-words small{font-size:var(--a-type-small);color:var(--a-ink-3);white-space:nowrap}
+[data-kind=topic]>.allow-words{--allow-sign:url("./assets/signs/pulse.webp")}
+[data-kind=globe]>.allow-words{--allow-sign:url("./assets/signs/world.webp")}
+[data-kind=weather]>.allow-words{--allow-sign:url("./assets/signs/now.webp")}
+.allow-page,.page-address{--allow-sign:url("./assets/signs/language.webp");position:relative;padding-top:2.35em;border-radius:var(--a-round-m);background:var(--allow-sign) .95em 2.2em/1.75em 1.75em no-repeat,radial-gradient(circle at 1.15em .82em,#e9bd62 .22em,#0000 .25em),radial-gradient(circle at 1.95em .82em,#8fc4ff .22em,#0000 .25em),radial-gradient(circle at 2.75em .82em,#4d76b8 .22em,#0000 .25em),linear-gradient(#16356f,#16356f) 0 0/100% 1.65em no-repeat,linear-gradient(180deg,#040c20,#0a1a3c)}
+.allow-page span{color:var(--a-ink-2)}
+.allow-page strong{font-weight:600;color:#fff}
+.allow-way{position:relative;display:grid;align-content:center;gap:.15em;min-height:2.3em;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.5}
+.allow-way small{font-size:inherit;color:var(--a-ink-3)}
+.allow-way[data-letter]{padding-left:8em;background:repeating-linear-gradient(90deg,#e9bd62 0 .2em,#0000 .2em .46em) 2.66em 1.1em/2.0em 2px no-repeat}
+.allow-way[data-letter]::before,.allow-way[data-letter]::after{content:"";position:absolute;top:0;left:0;width:2.3em;height:2.3em;border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
+.allow-way[data-letter]::after{content:attr(data-letter) / "";left:4.25em;display:grid;place-items:center;background:url("./assets/play/blue.webp") center/100% 100%;font:600 1.15em/2 var(--a-face);width:2em;height:2em;color:#fff;text-shadow:0 1px 3px #06183a}
+.oly-preview .allow-sheet{max-height:min(34vh,380px);padding:1.15em 1.35em 1.3em;border:1px solid #fff8e6;border-bottom:3px solid #c9b486;border-radius:6px;background:linear-gradient(155deg,#fdf7e8,#f6edda 60%,#ebdfc4);color:#1d2740;box-shadow:0 8px 24px #00000059}
+:root[data-contrast=more] .oly-aegis :is(.allow-words,.allow-page,.allow-sheet),:root[data-contrast=more] .page-address{border:1px solid #fff;background-color:#05070d;color:#fff}
+:root[data-contrast=more] .oly-aegis .allow-sheet{background:#05070d}
 
 /* Find: everything in one list, over the middle. */
 .oly-veil{position:fixed;inset:0 0 0 var(--a-rail-w);z-index:7;background:#02061099}

@@ -541,6 +541,33 @@ export function planLook(document, look) {
 }
 
 /**
+ * ALLOW-LOOK-1: what else waits for a yes, drawn by its kind: the words in a search field, the page in a browser
+ * window, the place with its weather, a new file as a sheet of paper, and below it where it all goes. Every word of
+ * the preview stands here, in its order; a kind it does not know stays plain text.
+ */
+export function allowLook(document, preview) {
+  const { kind, body } = preview, plain = () => { const pre = document.createElement("pre"); pre.textContent = body; pre.tabIndex = 0; return pre; };
+  const box = document.createElement("div"), part = (name, ...inside) => { const node = document.createElement("div"); node.className = `allow-${name}`; node.append(...inside); return node; };
+  box.className = "allow-look"; box.dataset.kind = kind;
+  if (kind === "file") { const sheet = plain(); sheet.className = "allow-sheet"; sheet.translate = false; box.append(sheet); return box; }
+  if (kind === "page") {
+    const at = /^(https?:\/\/)([^/?#]+)([^]*)$/.exec(body); if (!at) return plain();
+    const line = part("page", real(document, "span", at[1]), real(document, "strong", at[2]), real(document, "span", at[3])); line.tabIndex = 0; box.append(line); return box;
+  }
+  if (!["search", "topic", "weather", "globe"].includes(kind)) return plain();
+  const cut = body.indexOf("\n"), what = cut < 0 ? body : body.slice(0, cut), rest = cut < 0 ? "" : body.slice(cut + 1);
+  const place = kind === "weather" && /^([^]*) (\([-\d., ]+\))$/.exec(what);
+  box.append(part("words", ...(place ? [real(document, "strong", place[1]), " ", real(document, "small", place[2])] : [real(document, "strong", what)])));
+  if (!rest) return box;
+  // The full address is long and only for who wants to see it: a line of its own, smaller.
+  const long = kind === "search" ? rest.indexOf(" The full address: ") : -1, goes = document.createElement("span"); goes.textContent = long < 0 ? rest : rest.slice(0, long);
+  const host = /(?:go|goes) to ([a-z\d.-]+\.[a-z]+)/i.exec(rest)?.[1] ?? "";
+  const way = part("way", goes); if (host) way.dataset.letter = host.replace(/^api\./, "")[0].toUpperCase();
+  box.append("\n", way); if (long >= 0) { const full = document.createElement("small"); full.textContent = rest.slice(long + 1); way.append(" ", full); }
+  return box;
+}
+
+/**
  * The files she found, each with its own Open button and one for its folder.
  * The first few show; the rest wait behind a button, which calls `opened`.
  */

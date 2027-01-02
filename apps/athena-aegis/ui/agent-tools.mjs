@@ -196,22 +196,23 @@ export function describeAgentStep(name, args) {
  * state only; it is never written into a persisted step.
  */
 function approvalPreview(name, args) {
-  if (name === "write_file") return Object.freeze({
+  // ALLOW-LOOK-1: `kind` says how allowLook (pc-work.mjs) draws it. It changes no word of it.
+  if (name === "write_file") return Object.freeze({ kind: "file",
     title: `Make a new file called ${args.path}? This is all that goes in it:`,
     body: args.content });
-  if (name === "web_fetch") return Object.freeze({
+  if (name === "web_fetch") return Object.freeze({ kind: searchQuery(args.url) !== null ? "search" : "page",
     title: searchQuery(args.url) !== null ? "Search the web for this?" : "Read this web page?",
     // SEARCH-KEY-1: with a key of the owner's own, the words go to that service first.
     body: searchQuery(args.url) === null ? args.url : searchKey.linked && new URL(args.url).host === "html.duckduckgo.com"
       ? `${JSON.stringify(searchQuery(args.url))}\nThese words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.`
       : `${JSON.stringify(searchQuery(args.url))}\nThese words go to ${new URL(args.url).host.replace(/^(?:www|html)\./, "")}. The full address: ${args.url}` });
-  if (name === "get_weather") return Object.freeze({
+  if (name === "get_weather") return Object.freeze({ kind: "weather",
     title: "Ask the National Weather Service for this weather?",
     body: `${args.place} (${args.latitude}, ${args.longitude})\nOnly this place goes to api.weather.gov, for its forecast and nearest station.` });
-  if (name === "show_view") return Object.freeze({
+  if (name === "show_view") return Object.freeze({ kind: isOnlineView(args.view) ? "topic" : "view",
     title: isOnlineView(args.view) ? "Look this up on 8 public sites? This exact topic is sent to them:" : "Open this view?",
     body: isOnlineView(args.view) ? args.subject : `${VIEWS[args.view]}${args.subject ? `: ${args.subject}` : ""}` });
-  if (name === "show_on_globe") return Object.freeze({
+  if (name === "show_on_globe") return Object.freeze({ kind: "globe",
     title: "Let Athena look this up on her globe?",
     body: `${args.what}\nThese words may be sent to Open-Meteo or Wikipedia to find the place. World's other sources receive no words.` });
   return null;
