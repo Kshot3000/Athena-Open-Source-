@@ -5,7 +5,7 @@
 // its own (element.animate), so an answer looked at again later stays still.
 
 const SHEETS = 6, ROWS = 12, OUT = "cubic-bezier(.2,.75,.25,1)", SPRING = "cubic-bezier(.3,1.45,.5,1)";
-const ROW = ".money-row,.can-row,.game-row,.own-run,.letter-row,.live-item,.live-share,.time-line>li";
+const ROW = ".money-row,.can-row,.game-row,.own-run,.letter-row,.live-item,.live-share,.time-line>li,.fact-rows>li,.pick-list>li";
 /** What is moved, as [element, frames, options]: also what the test reads. */
 export function movesOf(node) {
   // What the owner says rises from where it was written.

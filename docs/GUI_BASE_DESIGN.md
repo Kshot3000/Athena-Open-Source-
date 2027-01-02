@@ -2273,6 +2273,12 @@ the first letter of its name as a mark and its sum in a box.
 
 **TWO-SIDES-1 (`ui/two-sides.mjs`).** A list under "Pros", "What to avoid" or "Warning signs" (six languages) is a card with the mark of its side: plus, minus, tick, cross or a warning. Pros and cons, and dos and don'ts, stand beside each other when there is room. Only her own answers, never the ones about danger; the words and their order stay.
 
+**FACT-ROWS-1 (`dressRows` in `ui/time-line.mjs`).** Three or more lines that each begin with a bold name and a colon are rows of one card, the names in one column. When the names are days, hours or years they get the line of light instead. Questions in bold with an answer under each are no poem.
+
+**PICKS-1 (`dressPicks` in `ui/time-line.mjs`).** Three or more things that each have a bold name and a sentence are one card, each name over its sentence. A numbered list only when the line before it speaks of places, ideas, reasons and the like; steps keep their path.
+
+**PAIR-CARDS-1, KEY-LINE-1 (`ui/two-sides.mjs`).** An answer that sets exactly two named things beside each other (a bold name over its words, or two short headings) has them on two cards, blue and gold. A line that begins "In short:", "Tip:" or "Important:" (six languages) stands on a strip of light: gold for what it comes down to, blue for a tip, coral for a caution.
+
 **TIME-LINE-1 (`ui/time-line.mjs`).** A list of hers whose every point begins with a time (years, dates, days of a trip, hours of a day, six languages) stands on one line of light, with the time in gold in front. Three points at least; a list with one point that names no time stays a list. The colon after the time is only out of sight.
 
 ## Turning the phone (KEEP-SIGHT-1)
@@ -2294,5 +2300,7 @@ that makes its rows anew on a resize breaks it: change what is there instead. Ch
 **CROSS-LIVE-1, one's own words on the board while they are written.** Crossword, Your own: beside the list (on a phone above it) the words lie across each other as tiles on the marble board (crossword-trial.mjs); the example of the empty field lies there pale. The puzzle is laid from the same seed, so "Make it" gives what was seen. What she lays while she chooses words is the same board.
 
 **NEXT-LEAF-1 and MEDAL-1.** An empty week or day in Calendar is a slate card, and what comes next has its day on a leaf (`.cal-leaf`). In Habits the ring closes to a ball of gold with a tick when nothing is left for today.
+
+**HABIT-THING-1 (`habitThing` in `ui/planned-things.mjs`).** Every habit has a picture of what it is about, in the list, on its own page, in the field and in the ideas for a new one; a star where the name says nothing known. On a phone the week's lights stand on the line under the name.
 
 **BORN-DAY-1.** A birthday or anniversary she was told ("when is Mom's birthday", "how many days until") is a card with its day on a leaf (`readBorn` in small-answer.mjs). The title of a page takes the focus without a box, in every page (view-frame.css).
