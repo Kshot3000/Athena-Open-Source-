@@ -58,7 +58,7 @@ const THINGS = [
 ].map(([words, name]) => [new RegExp(`^(?:${words})$`), name]);
 /** The word the search knows for what somebody looks for, or "". */
 export function placeWord(said) { for (const [words, name] of THINGS) if (words.test(said)) return typeof name === "string" ? name : name(said); return ""; }
-const MY_PLACE = "(?:me|us|here|home|my (?:place|house|home|apartment|flat|location|hotel|area)|where (?:i am|we are|i live|i'm at))";
+export const MY_PLACE = "(?:me|us|here|home|my (?:place|house|home|apartment|flat|location|hotel|area)|where (?:i am|we are|i live|i'm at))";
 const BY_ME = `(?:(?:very |really |right |somewhere |anywhere )?(?:near(?:est)?(?: to)?|nearby(?: to)?|close to|closest to|around|by|next to|not far from) ${MY_PLACE}|near ?by|around here|close ?by|in (?:my|the|this) (?:area|neighbou?rhood|vicinity)|(?:with)?in walking distance(?: (?:of|from) ${MY_PLACE})?|i can walk to)`;
 const OPEN_NOW = /,? ?(?:(?:that(?:'s| is| are)|thats|which (?:is|are)|and|still|is|are) )*(?:still )?open(?: (?:right now|now|today|tonight|late|this late|at this hour|24 hours|24\/7|on (?:sun|satur)day|at night))?(?= |$)/;
 const RATED = /^(?:the )?(?:top[- ]rated|top|best|good|nice|great|decent|cheap(?:est)?|affordable|fancy|romantic|kid[- ]friendly|popular|highest rated|highly rated)(?:,? (?:and )?(?:good|cheap|nice|local|rated))? /;
