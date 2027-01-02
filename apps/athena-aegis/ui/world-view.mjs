@@ -20,6 +20,7 @@ import { citiesCalled, cityArticles, knownCity, titled, townInState } from "./wo
 import { regionCalled } from "./world-waters.mjs";
 import { besideOthers, cutOff, cutShort } from "./now-reach.mjs";
 import { HERE, TOLD, layerScript } from "./world-asks.mjs";
+import { worldDoes } from "./world-does.mjs";
 import { CONSENT_KEY, sourcesAllowed, briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export { CONSENT_KEY };
@@ -353,6 +354,7 @@ export function createWorld(dialog, deps) {
     }
     const before = chosen?.layer;
     chosen = e || null;
+    if (chosen) talk.picked(chosen);
     clearTimeout(looking);
     if (chosen && STORY.has(chosen.layer)) paint(chosen.layer);
     for (const line of LINES) if (layers.get(line).on && (before === line || chosen?.layer === line)) paint(line);
@@ -458,9 +460,10 @@ export function createWorld(dialog, deps) {
     const name = id === "stations:25544" ? "the International Space Station" : id === "stations:48274" ? "the Tiangong space station" : chosen.title;
     const height = w.time === null ? `${whole(w.alt / 1000)} kilometres up` : `at ${whole(w.alt / 0.3048)} feet`;
     const words = `${mode === "cockpit" ? "This is the view from" : "I'm following"} ${name}, ${height} ${beneath(w)}, moving at ${whole(w.speed * 3.6)} kilometres an hour.`;
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(words, chosen.title); await tell(words, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    const run2 = brief = Date.now() + Math.random();
+    talk.said(words);
+    turn(); caption(words, chosen.title); await tell(words, run2);
+    if (run2 === brief) { brief = 0; turn(); }
   }
   /** Turn "the space station" or "a plane" into something on the globe. */
   async function rideTo({ target, mode }) {
@@ -477,6 +480,7 @@ export function createWorld(dialog, deps) {
     if (run !== placing || !dialog.open) return;
     if (layer === "stations") {
       const id = target === "iss" ? "stations:25544" : "stations:48274";
+      talk.meant({ id, layer: "stations", title: target === "iss" ? "International Space Station" : "Tiangong", lat: null, lon: null, time: null, facts: [], source: "CelesTrak", url: "" });
       if (globe?.satellite(id)) return ride(id, mode);
       caption("I could not read the space station's orbit just now."); return;
     }
@@ -522,6 +526,7 @@ export function createWorld(dialog, deps) {
     };
     dialog.dataset.place = "true"; dialog.dataset.panel = ""; renderTabs();
     show(); globe?.shade(country ? shapes.get(country) : null);
+    talk.placed([point, known], info);
     // "Show me a map of Paris" wants streets, so the close-ups come on with it, unless they were switched off by hand.
     if (known.town && consented() && !layers.get("imagery").on && !layers.get("imagery").shut) void set("imagery", true);
     void sail({ ...point, height: whole ? heightFor(centres.get(country)) : known.height ?? approach(known.town) });
@@ -553,10 +558,11 @@ export function createWorld(dialog, deps) {
       }),
     ]);
     if (!show()) return;
-    const words = placeScript(info), talk = brief = Date.now() + Math.random();
+    const words = placeScript(info), run2 = brief = Date.now() + Math.random();
+    talk.placed([point, known], info); talk.said(words);
     turn(); caption(words, info.title);
-    await tell(words, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    await tell(words, run2);
+    if (run2 === brief) { brief = 0; turn(); }
   }
   const finite = Number.isFinite;
   function renderMore({ about, nearby, events, news, heading }) {
@@ -666,10 +672,13 @@ export function createWorld(dialog, deps) {
     if (!found) return;
     const { stops, script } = found;
     deps.record(briefingMessage(script, stops));
+    talk.listed("brief", stops.map(stop => stop.entity)); talk.said(script.opening);
     $("steps").replaceChildren(...stops.map(() => document.createElement("i")));
     caption(script.opening);
     if (country && centres.has(country)) void sail({ ...centres.get(country), height: heightFor(centres.get(country)) });
     await tell(script.opening, run);
+    // Asked something else while she opened: Back and Next belonged to nothing then.
+    if (run !== brief) return;
     steer = briefingWheel(); $("steer").hidden = !stops.length; renderSteer();
     for (let i = 0; i < stops.length;) {
       if (run !== brief) return;
@@ -723,19 +732,25 @@ export function createWorld(dialog, deps) {
 
   /** Her answer: under the globe, aloud, and in the chat when it was asked there. */
   async function answer(text, title = "") {
-    const pass = relay; relay = null; pass?.(text);
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(text, title); await tell(text, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    const pass = relay; relay = null; pass?.(text); talk.said(text);
+    const run = brief = Date.now() + Math.random();
+    turn(); caption(text, title); await tell(text, run);
+    if (run === brief) { brief = 0; turn(); }
   }
 
   // ── Command line ─────────────────────────────────────────────────
   async function command(text, told = null) {
     relay = told;
-    const plan = parseWorldCommand(text);
+    if (await talk.takes(text)) return;
+    const plan = talk.command(text);
     if (plan) return perform(plan);
   }
+  // WORLD-TALK-1: what is said about the thing that is on the globe already.
+  const talk = worldDoes({ deps, layers, find, choose, sail, answer, caption, status, perform: plan => perform(plan), place, set, setLook, setTime, spotOf, look, go, hold, stop: stopBriefing, goLive: () => goLive(),
+    globe: () => globe, chosen: () => chosen, steer: () => (brief ? steer : null), riding: () => riding, shapes: () => shapes, now, at: () => at, wide: () => dialog.clientWidth > 700, close: () => dialog.close(),
+    turn: () => ++placing, still: run => run === placing && dialog.open, replay: () => { if (!playing) $("play").click(); }, mute: on => { if (muted !== on) $("mute").click(); } });
   async function perform(plan) {
+    talk.fresh(plan);
     if (plan.action !== "stop" && plan.action !== "layer") stopBriefing();
     if (plan.action === "brief") return startBriefing(plan.country);
     if (plan.action === "stop") { stopBriefing(); if (riding) choose(null); caption(""); return; }
@@ -749,7 +764,7 @@ export function createWorld(dialog, deps) {
     if (plan.action === "safety") return safe(plan);
     if (plan.action === "layer" && plan.on && TOLD.has(plan.layer)) return reveal(plan);
     if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
-    if (plan.action === "live") return setTime(null);
+    if (plan.action === "live") { caption(""); return setTime(null); }
     if (plan.action === "home") { choose(null); caption(""); dialog.dataset.panel = ""; renderTabs(); globe?.home(globe.centre().lon); return; }
     if (plan.action === "layer") { status(`${LAYER[plan.layer].label} ${plan.on ? "on" : "off"}`); return set(plan.layer, plan.on); }
     await ready();
@@ -820,6 +835,7 @@ export function createWorld(dialog, deps) {
     if (!read.length) { caption("I could not reach the sources for that just now."); return; }
     const { list, text } = recentScript(plan, read.flatMap(layer => layer.items), now());
     if (list.length) { choose(list[0].id, { fly: false }); void sail({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
+    talk.listed(plan.kind, list);
     await answer(text, list[0]?.title ?? "");
   }
   /** "Show me the cameras in London" */
@@ -834,6 +850,7 @@ export function createWorld(dialog, deps) {
     await Promise.all([ready(), layer.on && layer.state === "ready" ? null : set("cameras", true)]);
     if (run !== placing || !dialog.open) return;
     const found = cameraPlaces(layer.items), here = place && found.find(e => e.site === place.id);
+    talk.listed("cameras", []);
     if (here) { caption(""); choose(here.id); return; }
     caption(place || !found.length ? `I could not reach the street cameras${place ? ` in ${place.place}` : ""} just now.` : `Street cameras in ${found.map(e => CAMERAS.find(c => c.id === e.site).place).join(", ").replace(/, ([^,]+)$/, " and $1")}. Press one of the green marks.`);
     if (!place && found.length) globe?.home(globe.centre().lon);
@@ -849,7 +866,7 @@ export function createWorld(dialog, deps) {
     if (run !== placing || !dialog.open) return;
     const e = find(`safety:${country}`);
     if (!e) { caption(layer.state === "ready" ? `Neither list says anything about ${spokenCountry(country)}.` : "I could not reach the travel advice just now."); return; }
-    choose(e.id);
+    choose(e.id); talk.judged(e);
     // "Is it safe to go to Cancun?" is answered for Mexico, and says so.
     await answer(town ? `${town} is in ${safetyScript(e).replace(/^The /, "the ")}` : safetyScript(e), e.title);
   }
@@ -895,6 +912,7 @@ export function createWorld(dialog, deps) {
     const { words, list = [], point = null } = layerScript(plan, { items: layer.items, raw: layer.raw, spot, over: beneath, ago: id === "clouds" ? ago(layer.raw?.time ?? null) : "",
       inside: p => !!spot?.country && countryAt(shapes, p.lat, p.lon) === spot.country });
     const first = list[0];
+    talk.listed("layer", list, plan);
     // On a phone a card takes the place of her words, and here the words are the answer.
     if (first && dialog.clientWidth > 700) choose(first.id, { fly: false });
     if (spot?.whole) { globe?.shade(shapes.get(spot.country)); void sail({ ...spot, height: heightFor(spot) }); }
@@ -920,6 +938,7 @@ export function createWorld(dialog, deps) {
       const more = list.filter(e => e !== first).slice(0, 6);
       if (more.length) renderMore({ about: null, nearby: [], news: [], events: more.map(entity => ({ entity, km: null })), heading: "More games" });
     }
+    talk.listed("games", list);
     await answer(text, plan.name || "League games");
   }
   /** "Any earthquakes near Tokyo today?" */
@@ -943,6 +962,7 @@ export function createWorld(dialog, deps) {
     }
     if (inside) globe?.shade(shapes.get(inside));
     void sail({ ...point, height: inside ? heightFor(point) : 2_600_000 });
+    talk.listed("quakes", list.map(({ entity }) => entity));
     await answer(words, title);
   }
   /** Athena's own use of the globe while she answers in the chat. It shows
@@ -978,9 +998,9 @@ export function createWorld(dialog, deps) {
   /** Her finished answer, said beside what it is about. */
   async function say(text) {
     if (!dialog.open || !text) return false;
-    const talk = brief = Date.now() + Math.random();
-    turn(); caption(text, chosen?.title ?? ""); await tell(text, talk);
-    if (talk === brief) { brief = 0; turn(); }
+    const run = brief = Date.now() + Math.random();
+    turn(); caption(text, chosen?.title ?? ""); await tell(text, run);
+    if (run === brief) { brief = 0; turn(); }
     return true;
   }
   /** Turn the wind on, say what it shows and, when asked, go to its peak. */
@@ -993,6 +1013,7 @@ export function createWorld(dialog, deps) {
     if (!layer.on || !layer.raw) await set(id, true);
     if (run !== placing || !dialog.open) return;
     if (!layer.raw) { caption("I could not reach NOAA's wind forecast just now."); return; }
+    talk.listed("wind", [], { action: "wind", layer: id });
     const top = strongestWind(layer.raw), title = id === "jet" ? "Jet stream" : "Wind", words = windScript(layer.raw, top, beneath(top));
     if (strongest) {
       chosen = { id: "wind", layer: "place", title: `Strongest ${id === "jet" ? "jet stream wind" : "wind"}`, lat: top.lat, lon: top.lon, time: null, weight: 1, url: "", source: "NOAA GFS forecast",
@@ -1009,7 +1030,7 @@ export function createWorld(dialog, deps) {
   async function question(text, items) {
     if (!deps.canAsk()) { caption("I can answer that as soon as I am awake. The briefing and the globe work already."); return; }
     caption("Thinking…");
-    const reply = await deps.ask(worldQuestion(text, items, now()), text);
+    const reply = await deps.ask(worldQuestion(text, items, now(), 2600, talk.about()), text);
     if (!dialog.open) return;
     if (!reply) { caption("That question did not go through. The reason is in the chat."); return; }
     caption(reply);
@@ -1078,12 +1099,12 @@ export function createWorld(dialog, deps) {
   /** World opens on the whole Earth as it is now. What she said last time, and
    *  the place she said it about, belong to the last visit. */
   function fresh() {
-    choose(null); caption(""); status(""); dialog.dataset.panel = "";
+    talk.forget(); choose(null); caption(""); status(""); dialog.dataset.panel = "";
     if (at !== null) setTime(null);
     globe?.home(sunnySide(Date.now()));
   }
-  async function open() {
-    if (!dialog.open) { fresh(); dialog.showModal(); if (isLight() && matchMedia("(pointer: coarse)").matches) { const title = dialog.querySelector("h1"); title.tabIndex = -1; title.focus({ preventScroll: true }); }  // On a phone the keyboard would cover the Earth.
+  async function open(keep = false) {
+    if (!dialog.open) { if (!keep) fresh(); dialog.showModal(); if (isLight() && matchMedia("(pointer: coarse)").matches) { const title = dialog.querySelector("h1"); title.tabIndex = -1; title.focus({ preventScroll: true }); }  // On a phone the keyboard would cover the Earth.
  }
     renderVoice(); renderLayers(); renderList(); renderTime(); renderTabs();
     await ready();
@@ -1097,6 +1118,8 @@ export function createWorld(dialog, deps) {
     present, say, allowed: consented,
     /** `told` gets her answer in words, for the chat it was asked in. */
     show: async (text, told) => { await open(); if (dialog.open) await command(text, told); },
+    /** In the chat, right after an answer of World's: null, { words } to say there, or { show } that opens the globe as it was left. */
+    follow: text => { const next = talk.follow(text); return next?.show ? { show: async told => { await open(true); relay = told ?? null; if (dialog.open) await next.show(); } } : next; },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
     /** The owner started talking over her. */
