@@ -1,0 +1,429 @@
+# EVERYDAY-TROUBLE-1: a first sentence, and what somebody adds to it. Each pair gets an answer of its own (or a danger warning).
+my car won't start / it just clicks
+my car won't start / it's making a clicking noise
+my car won't start / nothing happens at all
+my car won't start / the lights work fine
+my car won't start / it's super cold out
+my car won't start / i'm stuck at walmart
+my car won't start / i have to be at work in an hour
+my car won't start / i put in a new battery last month
+my car won't start / it tries but doesn't catch
+my car won't start / i left the lights on
+my fridge isn't cold / the freezer still works
+my fridge isn't cold / it's like 12 years old
+my fridge isn't cold / i have a bunch of meat in there
+my fridge isn't cold / it's making a weird noise
+my fridge isn't cold / the light is on
+my fridge isn't cold / i'm renting
+my fridge isn't cold / there's water on the floor
+my washer won't drain / it's a front loader
+my washer won't drain / my clothes are soaking wet
+my washer won't drain / it just hums
+my washer won't drain / i checked the hose
+my washer won't drain / it's leaking everywhere
+the dryer isn't heating / it still spins
+the dryer isn't heating / it smells like burning
+the dryer isn't heating / it takes three rounds
+the dryer isn't heating / it's gas
+the heat isn't working / we have a baby
+the heat isn't working / it's 20 degrees outside
+the heat isn't working / my landlord won't answer
+the heat isn't working / it's blowing cold air
+the heat isn't working / i have a space heater
+the heat isn't working / i changed the batteries already
+my ac isn't cooling / there's ice on it
+my ac isn't cooling / it's 95 degrees in here
+my ac isn't cooling / my grandma lives with us
+my ac isn't cooling / i just changed the filter
+my ac isn't cooling / it's a window unit
+my printer won't print / it says it's offline
+my printer won't print / we got a new router
+my printer won't print / it comes out blank
+my printer won't print / i need it for tomorrow
+my printer won't print / it's an hp
+my laptop is so slow / it's six years old
+my laptop is so slow / it takes forever to start up
+my laptop is so slow / i have like 50 tabs open
+my laptop is so slow / the fan is really loud
+my laptop is so slow / i get a lot of popups
+my phone is so slow / the storage is full
+my phone is so slow / it's an iphone 11
+i'm tired all the time / i sleep like 9 hours
+i'm tired all the time / i only sleep five hours
+i'm tired all the time / my wife says i snore
+i'm tired all the time / i have a 6 month old
+i'm tired all the time / i drink like four coffees a day
+i'm tired all the time / i don't really enjoy anything anymore
+i'm tired all the time / i work nights
+i'm tired all the time / i'm a vegetarian
+my roommate never cleans / i've told him a hundred times
+my roommate never cleans / she's my best friend
+my roommate never cleans / the lease is up in june
+my roommate never cleans / we have roaches now
+my roommate never cleans / he leaves dishes for days
+my husband won't help around the house / he says he's tired from work
+my husband won't help around the house / i work full time too
+my husband won't help around the house / we have three kids
+my husband won't help around the house / his mom did everything for him
+my husband won't help around the house / when he does it he does it wrong
+my husband won't help around the house / we fight about it every week
+i have to give a speech / it's tomorrow
+i have to give a speech / it's for work
+i have to give a speech / it has to be 5 minutes
+i have to give a speech / my hands shake
+i have to give a speech / i'm afraid i'll forget everything
+i have to give a speech / it's about climate change
+i have to give a speech / english isn't my first language
+i have bad breath / mostly in the morning
+i have bad breath / i brush three times a day
+i have bad breath / my gums bleed
+i have bad breath / i have a date tonight
+i have bad breath / i smoke
+i can't focus / i keep checking my phone
+i can't focus / i slept four hours
+i can't focus / i have to study for a test
+i can't focus / it's always been like this
+i can't focus / my coworkers are so loud
+i can't focus / i'm worried about my mom
+my house is a mess / my mother in law is coming over
+my house is a mess / i have three kids
+my house is a mess / i've been really depressed
+my house is a mess / i work all week
+my house is a mess / i have too much stuff
+my shoes stink / it's my work boots
+my shoes stink / my feet sweat a lot
+my shoes stink / i already washed them
+my plants are dying / i water them every day
+my plants are dying / i forget to water them
+my plants are dying / the leaves are yellow
+my plants are dying / it's an orchid
+my plants are dying / there are little flies
+my hair is falling out / i had a baby in the spring
+my hair is falling out / my dad is bald
+my hair is falling out / i've been really stressed
+my hair is falling out / it's in one spot
+my hair is falling out / i'm only 24
+my hair is falling out / i'm a woman
+i have a pimple / it's huge and it hurts
+i have a pimple / i have a date tomorrow
+i have a pimple / i get them all the time
+i have a pimple / i already popped it
+i have a pimple / it's on my nose
+the milk smells weird / the date says tomorrow
+the milk smells weird / i left it out overnight
+the milk smells weird / just a little
+this chicken smells off / i bought it yesterday
+this chicken smells off / i was going to cook it tonight
+my eyes are so dry / i stare at a computer all day
+my eyes are so dry / i wear contacts
+my eyes are so dry / they itch too
+my eyes are so dry / it's worst in the morning
+my eyes are so dry / i used some visine
+something is eating my tomatoes / there are big holes in the leaves
+something is eating my tomatoes / i see little green bugs
+something is eating my tomatoes / i think it's a rabbit
+something is eating my tomatoes / i don't want to use poison
+my car won't start / it was fine yesterday
+my car won't start / it's really cold outside
+my car won't start / the dashboard lights flicker
+my car won't start / it makes a grinding noise
+my car won't start / there's plenty of gas
+my car won't start / i'm in a parking lot
+my car won't start / i don't have jumper cables
+my car won't start / it's an old honda
+my fridge isn't cold / it's only two years old
+my fridge isn't cold / i just went grocery shopping
+my fridge isn't cold / the freezer works
+my fridge isn't cold / there's a puddle under it
+my fridge isn't cold / can i still eat the chicken
+my fridge isn't cold / the power went out last night
+my dishwasher won't drain / i cleaned the filter
+my washer won't drain / there's a sock in there i think
+my washer won't drain / it smells burnt
+my washer won't drain / it's stuck and won't open
+my dryer isn't heating / i cleaned the lint trap
+my dryer isn't heating / it's electric
+my dryer isn't heating / it smells like burning
+my heat isn't working / it's 20 degrees outside
+my heat isn't working / i have a newborn
+my heat isn't working / the pilot light is out
+my heat isn't working / i smell gas
+my heat isn't working / my landlord won't answer
+my ac isn't cooling / it's 90 in here
+my ac isn't cooling / water is dripping from it
+my ac isn't cooling / my dog is panting
+my printer won't print / it says offline
+my printer won't print / it says paper jam
+my printer won't print / i just bought new ink
+my printer won't print / i need it for school tomorrow
+my laptop is so slow / it's five years old
+my laptop is so slow / it only has 4 gigs of ram
+my phone is so slow / it's an android
+my phone is so slow / the battery dies fast too
+i'm tired all the time / i sleep eight hours
+i'm tired all the time / i have two little kids
+i'm tired all the time / my periods are really heavy
+i'm tired all the time / i'm vegetarian
+i'm tired all the time / i've gained weight too
+i'm tired all the time / i think i'm depressed
+my roommate never cleans / he leaves dishes everywhere
+my roommate never cleans / we've been friends for years
+my roommate never cleans / i already talked to her twice
+my husband won't help around the house / i've asked him a hundred times
+i have a presentation tomorrow / it's ten minutes long
+i have a presentation tomorrow / i haven't started yet
+i have a presentation tomorrow / i always forget what i wanted to say
+i have a presentation tomorrow / it's in front of 200 people
+i have bad breath / i brush twice a day
+i have bad breath / my girlfriend told me
+i have bad breath / only in the morning
+i can't focus / i have an exam on monday
+i can't focus / my phone keeps distracting me
+i can't focus / i think i have adhd
+my house is a mess / my parents are coming in an hour
+my house is a mess / i have no motivation
+my shoes stink / they're leather
+my shoes stink / i play basketball
+my plants keep dying / the leaves are brown at the tips
+my plants keep dying / it's a snake plant
+my plants keep dying / i water them every day
+my hair is falling out / i had covid in the fall
+my hair is falling out / i just had a baby
+i have a pimple / it really hurts
+i have a pimple / i have pictures tomorrow
+this chicken smells weird / it's still in date
+this chicken smells weird / i already ate some
+my eyes are so dry / i sit at a computer all day
+my eyes are so dry / they're red too
+something is eating my tomatoes / i don't want to use chemicals
+i have a headache / i slept maybe four hours
+i have a headache / i drank wine last night
+i have a headache / it's right behind my eyes
+i have a headache / i skipped lunch
+i have a headache / i took tylenol an hour ago
+i have a headache / it's that time of the month
+i have a cold / i have a meeting tomorrow
+i have a cold / i'm coughing a lot
+i have a cold / my baby is three months old
+i have a cold / i can't smell anything
+i have a cold / i have a fever too
+my boss yelled at me / i made a mistake
+my boss yelled at me / everybody heard it
+my boss yelled at me / she's always like that
+my boss yelled at me / i feel so stupid
+my boss yelled at me / i don't want to go back tomorrow
+my neighbor's dog barks all night / i live in an apartment
+my neighbor's dog barks all night / they don't care
+my neighbor's dog barks all night / should i call the police
+my neighbor's dog barks all night / i don't really know them
+my neighbor's dog barks all night / the dog is always outside
+i can't pay my rent / i got laid off
+i can't pay my rent / my landlord is a big company
+i can't pay my rent / i'm already two weeks late
+i can't pay my rent / i need 400 more
+i can't pay my rent / i'm a single mom
+i can't pay my rent / they're threatening to evict me
+i can't pay my rent / i get my paycheck on friday
+the toilet is clogged / i have no plunger
+the toilet is clogged / the water is rising
+the toilet is clogged / my daughter flushed her doll
+the toilet is clogged / i plunged it already
+the toilet is clogged / someone flushed wipes
+the toilet is clogged / it's the only one we have
+the toilet is clogged / it happens every week
+i'm moving next month / i have so much stuff
+i'm moving next month / it's from texas to ohio
+i'm moving next month / i have a dog
+i'm moving next month / i'm doing it all by myself
+i'm moving next month / i'm going to miss my friends
+i'm moving next month / i don't have much money
+i'm moving next month / my kids are upset about it
+my car won't start / it just goes click click click
+my car won't start / i smell gasoline
+my car won't start / i left the headlights on all night
+my car won't start / i'm gonna be late for work
+my car won't start / it started fine this morning
+my fridge isn't cold / the light still comes on
+my fridge isn't cold / it's making a clicking noise
+my fridge isn't cold / i live in a rental
+my washer won't drain / it's humming
+my washer won't drain / it's a top loader
+my dryer isn't heating / it runs but there's no heat
+my dryer isn't heating / it takes forever to dry
+my heat isn't working / the thermostat is blank
+my heat isn't working / it blows cold air
+my ac isn't cooling / the fan outside isn't spinning
+my printer won't print / i use wifi
+my printer won't print / it's blinking
+my laptop is so slow / i already restarted it
+my laptop is so slow / it takes ten minutes to boot up
+my phone is so slow / i have no storage left
+i'm tired all the time / i wake up a lot at night
+i'm tired all the time / my doctor said my blood is fine
+i'm tired all the time / i work two jobs
+my roommate never cleans / she says i'm too picky
+my roommate never cleans / our lease ends in june
+my husband won't help around the house / he just plays video games
+my husband won't help around the house / we both work
+i have a presentation tomorrow / my voice always shakes
+i have a presentation tomorrow / it's for a job
+i have bad breath / i floss every day
+i have bad breath / i think it's my tonsils
+i can't focus / i'm working from home
+i can't focus / i only slept five hours
+my house is a mess / i don't know where to start
+my house is a mess / i'm so embarrassed
+my plants keep dying / they get a lot of sun
+my plants keep dying / there are little white bugs
+my hair is falling out / it's clogging the shower
+i have a pimple / it's on my chin
+i have a pimple / i never used to get them
+this chicken smells weird / it's a little slimy
+my eyes are so dry / i already use drops
+something is eating my tomatoes / the leaves have holes
+something is eating my tomatoes / i saw a big green caterpillar
+i have a headache / i haven't had any coffee today
+i have a headache / i've been staring at a screen all day
+i have a headache / it's only on the left side
+i have a headache / i barely drank anything today
+i have a headache / i get them every week
+i have a headache / light makes it worse
+i have a headache / i already took two advil
+i have a headache / i was at a party last night
+i have a headache / my neck is really tight
+i have a headache / it's been three days
+my boss yelled at me / in front of everyone
+my boss yelled at me / i did make a mistake though
+my boss yelled at me / it wasn't even my fault
+my boss yelled at me / he does it all the time
+my boss yelled at me / i started crying
+my boss yelled at me / i want to quit
+my boss yelled at me / there's no hr
+my boss yelled at me / i have to see her again tomorrow
+my neighbor's dog barks all night / i already talked to them
+my neighbor's dog barks all night / they're never home
+my neighbor's dog barks all night / i rent
+my neighbor's dog barks all night / i have to be up at 5
+my neighbor's dog barks all night / i feel bad for the dog
+my neighbor's dog barks all night / they got really angry
+i can't pay my rent / i lost my job last month
+i can't pay my rent / it's due on friday
+i can't pay my rent / my landlord is pretty nice
+i can't pay my rent / i already got a notice
+i can't pay my rent / i have two kids
+i can't pay my rent / my roommate moved out
+i can't pay my rent / i'm short about 300 dollars
+i can't pay my rent / i get paid next week
+i have a cold / i have to work tomorrow
+i have a cold / my nose is completely stuffed
+i have a cold / my throat is killing me
+i have a cold / i can't sleep because of the cough
+i have a cold / it's been two weeks
+i have a cold / i'm pregnant
+i have a cold / i have a newborn at home
+i have a cold / i lost my sense of taste
+the toilet is clogged / i don't have a plunger
+the toilet is clogged / i already tried plunging
+the toilet is clogged / it's about to overflow
+the toilet is clogged / my son flushed a toy
+the toilet is clogged / guests are coming in an hour
+the toilet is clogged / i rent
+the toilet is clogged / the shower is backing up too
+i'm moving next month / i haven't packed anything
+i'm moving next month / it's to another state
+i'm moving next month / i have two cats
+i'm moving next month / i can't afford movers
+i'm moving next month / i'm on the third floor without an elevator
+i'm moving next month / the kids don't want to
+i'm moving next month / i have a piano
+my car won't start / no lights no nothing
+my car won't start / it was sitting for three weeks
+my car won't start / i'm supposed to pick up my kids at 3
+my car won't start / it clicks once
+my car won't start / the engine cranks but won't catch
+my car won't start / my battery is like six years old
+my fridge isn't cold / freezer's fine though
+my fridge isn't cold / i've got a bunch of meat in there
+my fridge isn't cold / it's about twelve years old
+my fridge isn't cold / the back wall is all frozen
+my dishwasher isn't draining / there's an inch of water at the bottom
+my washer won't spin / my work clothes are in there
+my dryer isn't drying / i have to run it three times
+my dryer isn't heating / we have gas
+my furnace is out / it's freezing in here
+my furnace is out / i've got two little kids
+my furnace is out / we rent
+my furnace is out / the breaker keeps tripping
+my ac is broken / it's ninety degrees in the house
+my ac is broken / my grandma lives with us
+my ac is broken / it's leaking water on the floor
+my printer won't print / the pages come out blank
+my printer won't print / i need my boarding pass
+my printer won't print / it says out of ink
+my computer is so slow / it's like eight years old
+my computer is so slow / the disk is almost full
+my computer is so slow / especially when i open chrome
+my phone is really slow / i've had it four years
+i'm always tired / i only sleep five hours
+i'm always tired / i have a newborn
+i'm always tired / i snore really loud
+i'm always tired / i drink a lot of coffee
+i'm always tired / i just feel kind of empty
+my roommate is a slob / i asked him nicely
+my roommate is a slob / he's my best friend
+my roommate is a slob / there are roaches now
+my wife never helps with the house / she's on her phone all day
+my wife never helps with the house / we fight about it constantly
+my wife never helps with the house / she works nights
+i have to give a speech / it's at my sister's wedding
+i have to give a speech / i get so nervous i shake
+i have to give a speech / about five minutes
+i have to give a speech / i have no idea what to say
+my breath stinks / i have a date tonight
+my breath stinks / i smoke
+my breath stinks / even after brushing
+i can't concentrate / it's so loud in here
+i can't concentrate / i have a paper due tomorrow
+i can't concentrate / i keep thinking about my ex
+i can't concentrate / i'm so tired
+my apartment is a disaster / my landlord is coming tomorrow
+my apartment is a disaster / i just don't have the energy
+my apartment is a disaster / where do i even put everything
+my sneakers stink / they're my son's
+my sneakers stink / can i put them in the washing machine
+my plant is dying / the leaves are yellow
+my plant is dying / i forgot to water it for a month
+my plant is dying / it's in a dark corner
+my hair is thinning / i'm 24
+my hair is thinning / it runs in my family
+my hair is thinning / i lost a lot of weight
+i have a huge pimple / right on my nose
+i have a huge pimple / i have a wedding this weekend
+i have a huge pimple / should i pop it
+this milk smells funny / it expired two days ago
+this meat smells weird / it was out all night
+this meat smells weird / can i just cook it longer
+my eyes are dry / mostly at night
+my eyes are dry / i stare at screens all day
+something is eating my plants / i found slugs
+something is eating my plants / it's happening at night
+i have a headache / i didn't drink enough water
+i have a headache / i've been on the computer since eight
+i have a headache / it's been all day
+i have a cold / i'm supposed to work tomorrow
+i have a cold / my throat hurts
+i have a cold / i sound terrible
+my manager yelled at me / it was in front of customers
+my manager yelled at me / it was over nothing
+my manager yelled at me / i think i'm gonna quit
+my neighbor's dog barks all night / i have to get up at five
+my neighbor's dog barks all night / i already left a note
+i can't afford my rent / it's due tomorrow
+i can't afford my rent / my hours got cut
+i can't afford my rent / i only have half
+my toilet is clogged / i don't own a plunger
+my toilet is clogged / my kid put a toy in it
+my toilet is clogged / the tub is filling up too
+i'm moving next month / i have no idea where to start
+i'm moving next month / we have a cat and two dogs
+i'm moving next month / it's just me

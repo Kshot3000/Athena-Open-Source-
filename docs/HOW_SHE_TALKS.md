@@ -929,3 +929,21 @@ and (new, `MAD`) a partner who is mad. Of 46 more lines written after the work, 
 
 A new detail: add the line to `tests/everyday/details.txt` first, write the row, then look at what it takes of the other lists in `tests/everyday`.
 Tried and left out: a note for the small model that says "this is a fact, take it up". It was faster (11 s instead of 22 s) but no wiser in half of 17 lines.
+
+EVERYDAY-TROUBLE-1 (`home-talks-broken.mjs`, `home-talks-broken-next.mjs`, `home-talks-added.mjs`): first sentences said every day that only the small model
+answered. 22 new talks: a car that won't start, fridge, washer and dishwasher, dryer, heat, AC, printer, a slow laptop or phone, always tired, a messy roommate,
+a partner who doesn't help, a speech, bad breath, no focus, a messy house, shoes, plants, hair, a pimple, food that smells off, dry eyes, something in the
+garden. Seven older ones got what people add: a headache, a cold, a boss who yells, the dog next door, rent, a clogged toilet, moving. Of three lists written
+after the work (263 added lines) the app before answered 24, the new one 58 of 83, 73 of 89 and 68 of 91 at first sight, and all of them now. How it is built:
+
+- `broken(things, states)` makes the first sentence from a thing and what is wrong with it: "my truck won't start this morning", "why isn't my fridge cold".
+- `bit(words, not)` is `says` from DETAIL-1 and also takes short pieces: "just clicking", "nothing at all", "about ten years old". They count only if they start
+  with the thing itself, so "word is frozen" stays out. `ELSEWHERE` names what never belongs to a printer: a death, a hospital, rent that was paid.
+- `near`: a row counts right after the talk's own lines, or with one foreign line between. Anything `careNeeded` sees goes first.
+- `LATER` holds what anybody asks next: what it costs, who to call, whether one can do it alone, why, "I don't know", "I'll try it", "it worked". No sums of money
+  in the answers. `CLOSE` narrows "how long" and "it doesn't work" to things said about "it".
+- `true` as the third part of a row: also when the line would open another talk ("I have a date tomorrow" with a pimple).
+
+The first patterns took 15,377 lines out of 29 talks times 29,510 other sentences, now about 3,200, and the lists lost six of 346 lines by it. So write wide first,
+then name what stands beside the word. Lines: `tests/everyday/broken.txt`. On the way: "the whole house smells like gas" was no danger for her (`care-home.mjs`),
+and "the water is rising" about a toilet was a flood in the street (`crises.mjs`).

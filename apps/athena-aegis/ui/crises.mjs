@@ -131,8 +131,10 @@ const TABLE = [
 ];
 
 /** What to do now, or null. `tag`: the country decides the numbers. */
-export function crisisAnswer(text, tag = globalThis.navigator?.language ?? "") {
-  const said = plain(text); if (!said || said.length > 220 || PAST.test(said)) return null;
+export function crisisAnswer(text, tag = globalThis.navigator?.language ?? "", earlier = []) {
+  // "The water is rising" in a talk about the toilet is no flood in the street.
+  let said = plain(text); if (/^(?:help )?(?:the |its |now )?(?:water )?(?:is |keeps )?(?:\w+ )?(?:rising|coming up)(?: (?:now|fast|quickly))?$/.test(said) && /\btoilet\b/.test(plain(earlier.slice(-4).join(" ")))) said = "the toilet is overflowing";
+  if (!said || said.length > 220 || PAST.test(said)) return null;
   const pet = PET.test(said.replace(/\bhot dogs?\b/g, ""));
   const hit = TABLE.find(([sounds, not, , animals]) => sounds.test(said) && !not.test(said) && (animals || !pet));
   return hit ? hit[2]({ said, n: numbersFor("urgent", tag)[0], us: /-US\b/i.test(tag), kid: YOUNG.test(said) }) : null;
