@@ -22,13 +22,13 @@ test("every number is as likely as the next, and comes from the secure source", 
 });
 
 test("the word list is whole", () => {
-  assert.equal(WORDS.length, 7776); assert.equal(new Set(WORDS).size, 7776); assert.ok(WORDS.every(word => /^[a-z-]{3,9}$/.test(word)));
+  assert.equal(WORDS.length, 7679); assert.equal(new Set(WORDS).size, 7679); for (const word of ["autism", "amniotic", "squatting", "racism"]) assert.ok(!WORDS.includes(word), word); assert.ok(WORDS.every(word => /^[a-z-]{3,9}$/.test(word)));
   assert.equal(WORDS[0], "abacus"); assert.equal(WORDS.at(-1), "zoom");
 });
 
 test("words: as many as asked, with what sites insist on", () => {
-  assert.equal(makePassword({ kind: "words", length: 3 }, WORDS, given([0, 7775, 1, 7])).text, "Abacus-zoom-abdomen7");
-  assert.deepEqual(makePassword({ kind: "words", length: 3, number: false }, WORDS, given([0, 7775, 1])), { text: "abacus-zoom-abdomen", bits: 3 * Math.log2(7776) });
+  assert.equal(makePassword({ kind: "words", length: 3 }, WORDS, given([0, 7678, 1, 7])).text, "Abacus-zoom-abdomen7");
+  assert.deepEqual(makePassword({ kind: "words", length: 3, number: false }, WORDS, given([0, 7678, 1])), { text: "abacus-zoom-abdomen", bits: 3 * Math.log2(WORDS.length) });
   for (let at = 0; at < 200; at++) assert.match(makePassword({}, WORDS).text, /^[A-Z][a-z]*(?:-[a-z]+){4,}\d$/);
   assert.throws(() => makePassword({ kind: "words" }, []));
 });
@@ -44,13 +44,13 @@ test("characters: one of every kind in each, and nothing that looks alike unless
 
 test("the strength is counted: how many others there could have been", () => {
   const near = (value, wanted) => assert.ok(Math.abs(value - wanted) < .01, `${value} ${wanted}`);
-  near(makePassword({ kind: "words" }, WORDS).bits, 5 * 12.925 + 3.322); near(makePassword({ kind: "pin", length: 6 }).bits, 19.932);
+  near(makePassword({ kind: "words" }, WORDS).bits, 5 * 12.9067 + 3.322); near(makePassword({ kind: "pin", length: 6 }).bits, 19.932);
   // 8 of 62 letters and digits with all three kinds in it: 62^8 - 52^8 - 2*36^8 + 2*26^8 + 10^8.
   near(makePassword({ kind: "characters", length: 8, signs: false, alike: true }).bits, Math.log2(62 ** 8 - 52 ** 8 - 2 * 36 ** 8 + 2 * 26 ** 8 + 10 ** 8));
   assert.deepEqual(strength("words", 45), { level: 0, name: "Weak", text: "A thief with a strong computer could have it within a day.", n: 0 });
   // Half of all of them, at the tries named, in years.
-  const five = 5 * Math.log2(7776) + Math.log2(10), said = strength("words", five);
-  assert.equal(said.name, "Strong"); assert.equal(said.n, Number((7776 ** 5 * 10 / 2 / TRIES / 31557600).toPrecision(2)));
+  const five = 5 * Math.log2(WORDS.length) + Math.log2(10), said = strength("words", five);
+  assert.equal(said.name, "Strong"); assert.equal(said.n, Number((WORDS.length ** 5 * 10 / 2 / TRIES / 31557600).toPrecision(2)));
   assert.equal(strength("words", 81).name, "Very strong"); assert.match(strength("characters", 95).text, /million years/); assert.match(strength("characters", 125).text, /universe/); assert.match(strength("words", 55).text, /days/);
   assert.match(strength("pin", 20).text, /wrong tries/);
   assert.deepEqual([fit("words", 1), fit("words", 99), fit("characters", NaN), fit("pin", 6.4)], [3, 10, 20, 6]);

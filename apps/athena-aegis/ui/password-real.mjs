@@ -28,7 +28,7 @@ export function strongOf(wish = {}) {
   return kind === "pin" ? `A PIN of ${length} digits. ${text}` : `${name}. ${text.replace("{}", n.toLocaleString("en-US"))} That is counted for a list of passwords that was stolen. A site that stops after a few wrong tries holds far longer.`;
 }
 /** Only how many there are counts here. */
-const LIST = Array(7776).fill("a");
+const LIST = Array(7679).fill("a");
 
 const COMMON = /^(?:pass(?:word|wort)?|passw0rd|p[a@]ss?w[o0]rd|qwert[yz]?(?:uiop)?|abc|letmein|welcome|admin|iloveyou|monkey|dragon|football|baseball|sunshine|princess|master|shadow|superman|batman|trustno|login|hello|freedom|whatever|starwars|summer|winter|spring|autumn|fall|love|jesus|michael|jordan|charlie|test|guest|secret|access|changeme|asdf(?:gh)?(?:jkl)?|zxcvbnm?|1q2w3e(?:4r)?|qazwsx)$/i;
 /** What is weak about a password somebody thought of: a sentence, or "" when nothing stands out. */

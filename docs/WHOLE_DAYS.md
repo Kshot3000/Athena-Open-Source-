@@ -46,3 +46,15 @@ Checks: `tests/carry-on.test.mjs`, `tests/carry-on-browser.mjs`, `tests/errand-t
 - **"In an hour", "make it two"** is two hours, and not two o'clock. "My trash goes out Tuesday night", "remind me" rings every Tuesday at 7 pm, and she says so.
 
 Checks: `tests/little-on.test.mjs`, `tests/little-on-browser.mjs`.
+
+## Short sentences over an open page (PAGE-ON-1)
+17 talks over open pages lost about 20 sentences. `ui/page-on.mjs`, read last:
+
+- **Water.** The page says: Say "I drank a glass of water". "I drank 2 glasses" was lost all the same, and so were "one more" and "how many is that today".
+- **The wheel.** "Pizza tacos sushi" makes the wheel, "again" spins it, "take off pizza" takes it off when it is on it. Without commas only dishes, outings and names count, so that "air quality today" is no wheel.
+- **Score, family, molecules.** "Score 10 for me" asks who is playing. "What's on my family tree" opens it, and "add my mom Ana" goes on it. "What is the angle" is answered with the measured one.
+- **A timer.** "Make that 2 minutes less", "tell me when there's 1 minute left", "how long now".
+- **A rent going up** 8 percent from 1450: how much that is, per year, and whether it is more than 30% of what comes in.
+- "Where is it saved" over a password: nowhere. "Summarize my last meeting" and "watch this page" say what is missing.
+
+Checks: `tests/page-on.test.mjs`, `tests/page-on-browser.mjs`.

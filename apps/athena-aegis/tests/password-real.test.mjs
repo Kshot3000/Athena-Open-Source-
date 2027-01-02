@@ -39,7 +39,7 @@ test("the one on the page: what a site insists on", () => {
 
 test("the one on the page: kept, read, judged", () => {
   for (const [ask, told] of [["save it as netflix", /keep no passwords/], ["read it to me slowly", /never say/], ["what was the password", /never say/], ["put my dog's name in it", /on purpose/], ["no dashes", /just as strong/], ["in spanish", /English words/], ["what if I forget it", /on paper/]]) assert.match(passwordReal(ask, words).text, told, ask);
-  assert.match(strongOf({}), /^Strong\. .*about 45 years/); assert.match(strongOf({ kind: "pin", length: 4 }), /^A PIN of 4 digits/); assert.ok(passwordReal("how strong is it", words).text.startsWith("Strong"));
+  assert.match(strongOf({}), /^Strong\. .*about 42 years/); assert.match(strongOf({ kind: "pin", length: 4 }), /^A PIN of 4 digits/); assert.ok(passwordReal("how strong is it", words).text.startsWith("Strong"));
   for (const [ask, key] of [["copy it", "copy"], ["make a QR code for it", "wifi"], ["add it to a QR code", "wifi"], ["go back to the last one", "back"], ["I liked the first one better", "back"]]) assert.equal(passwordReal(ask, words)[key], true, ask);
   for (const ask of ["what's the weather", "add milk", "remind me at 5", "write a poem", "how are you", "thanks", "read me the news", "set a timer for 10 minutes", "save my notes", "make a poster for my yard sale", "play some music", "is it going to rain"]) assert.equal(passwordReal(ask, words), null, ask);
 });
