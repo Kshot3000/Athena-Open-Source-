@@ -30,6 +30,10 @@ These are screens of the app itself, as the source is now; the latest release lo
 
 <img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, and stands beside it under the northern lights">
 
+Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on the evening of January 1, 2027.
+
+<img src="docs/pictures/weather.webp" width="100%" alt="A weather answer on a PC: 34 degrees and snow in Buffalo, the next hours as a line of light and the next seven days, while snow falls over the temple behind it">
+
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/world.webp" alt="The World view: a bright Earth in deep blue space, with the weather in Los Angeles and Toronto and an earthquake in Mexico marked on it"><br><b>World.</b> Weather, earthquakes and news on a living globe.</td>
